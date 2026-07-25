@@ -822,7 +822,7 @@
       const s = parseFloat(sellIn && sellIn.value !== '' ? sellIn.value : '0') || 0;
       total += s;
     });
-    return Math.max(0, total);
+    return total;
   }
 
   function updateSellingTotal() {
@@ -849,7 +849,7 @@
     const rate = code === 'USD' ? 1 : (parseFloat(rateEl && rateEl.value ? rateEl.value : '0') || 0);
     const usd = gt * rate;
     if (fxBox) {
-      fxBox.style.display = (code !== 'USD' && gt > 0) ? 'block' : (code === 'USD' && gt > 0 ? 'block' : 'none');
+      fxBox.style.display = gt !== 0 ? 'block' : 'none';
       const docAmt = document.getElementById('fx-doc-amount');
       const docCur = document.getElementById('fx-doc-currency');
       const rateDisp = document.getElementById('fx-rate-display');
@@ -861,10 +861,10 @@
     }
     if (!hint) return;
     if (code === 'USD') {
-      hint.textContent = gt ? ('Stored USD total: ' + gt.toFixed(2)) : '';
+      hint.textContent = gt !== 0 ? ('Stored USD total: ' + gt.toFixed(2)) : '';
       return;
     }
-    if (rate > 0 && gt > 0) {
+    if (rate > 0 && gt !== 0) {
       hint.textContent = gt.toFixed(2) + ' ' + code + ' × ' + rate + ' = ' + usd.toFixed(2) + ' USD (stored for reports and supplier bills).';
     } else {
       hint.textContent = 'Enter currency, exchange rate (to USD), and total amount.';

@@ -196,7 +196,7 @@ class SalesInvoice(models.Model):
         supplier_map = {}
         for line in lines:
             line_cost_usd = (line.qty or Decimal("0.00")) * (line.cost_price_usd or Decimal("0.00"))
-            if line_cost_usd <= 0:
+            if line_cost_usd == 0:
                 continue
             if not line.supplier_id:
                 raise ValueError("Each service line with cost must have a supplier.")
@@ -275,8 +275,6 @@ class SalesInvoice(models.Model):
         self.recalc_totals_from_lines(save=False)
         self.subtotal_usd = sum((line.qty * (line.sell_price_usd or Decimal("0")) for line in lines), Decimal("0.00"))
         self.discount_total_usd = sum((line.line_discount_usd or Decimal("0") for line in lines), Decimal("0.00"))
-        if self.grand_total < 0:
-            raise ValueError("Invoice total cannot be negative.")
         if not self.invoice_no or self.invoice_no.startswith("TMP-"):
             from accounts_core.models import DocumentSequence
 

@@ -150,7 +150,8 @@ class SalesInvoiceLineBaseForm(forms.ModelForm):
             "line_data": forms.HiddenInput(attrs={"class": "line-data-json"}),
             "qty": forms.HiddenInput(),
             "line_discount": forms.HiddenInput(),
-            "sell_price": forms.NumberInput(attrs={"step": "0.01", "min": "0", "placeholder": "0.00"}),
+            "sell_price": forms.NumberInput(attrs={"step": "0.01", "placeholder": "0.00"}),
+            "cost_price": forms.NumberInput(attrs={"step": "0.01", "placeholder": "0.00"}),
             "service_date": forms.DateInput(attrs={"type": "date", "class": "line-service-date"}),
             "destination": forms.Select(attrs={"class": "destination-select"}),
         }

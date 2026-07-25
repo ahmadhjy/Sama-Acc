@@ -108,3 +108,38 @@ class InvoiceLineTotalTests(TestCase):
         self.assertIn("Paris", destinations)
         debits = sorted(r["debit"] for r in invoice_rows)
         self.assertEqual(debits, [Decimal("200.00"), Decimal("300.00")])
+
+    def test_negative_sell_and_cost_are_accepted(self):
+        invoice = SalesInvoice.objects.create(
+            invoice_no="TMP-NEG",
+            client=self.client_obj,
+            sales_employee=self.employee,
+            issue_date=date.today(),
+            currency="USD",
+        )
+        SalesInvoiceLine.objects.create(
+            invoice=invoice,
+            service_type=self.hotel,
+            supplier=self.supplier,
+            destination=self.hotel_destination,
+            line_employee=self.employee,
+            qty=Decimal("1"),
+            sell_price=Decimal("-150.00"),
+            cost_price=Decimal("-80.00"),
+        )
+        invoice.recalc_usd_amounts()
+        invoice.recalc_totals_from_lines()
+        self.assertEqual(invoice.grand_total, Decimal("-150.00"))
+        invoice.post(self.user)
+        invoice.refresh_from_db()
+        self.assertEqual(invoice.status, SalesInvoice.Status.POSTED)
+        self.assertEqual(invoice.grand_total, Decimal("-150.00"))
+        line = invoice.lines.get()
+        self.assertEqual(line.sell_price, Decimal("-150.00"))
+        self.assertEqual(line.cost_price, Decimal("-80.00"))
+        self.assertEqual(line.sell_price_usd, Decimal("-150.0000"))
+        self.assertEqual(line.cost_price_usd, Decimal("-80.0000"))
+        from purchases.models import SupplierBill
+
+        bill = SupplierBill.objects.get(supplier=self.supplier)
+        self.assertEqual(bill.grand_total, Decimal("-80.00"))
