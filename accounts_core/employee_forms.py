@@ -22,7 +22,7 @@ class EmployeeForm(forms.ModelForm):
         widgets = {
             "address": forms.Textarea(attrs={"rows": 2}),
             "start_date": forms.DateInput(attrs={"type": "date"}),
-            "monthly_salary": forms.NumberInput(attrs={"step": "0.01", "min": "0"}),
+            "monthly_salary": forms.NumberInput(attrs={"step": "0.001", "min": "0"}),
         }
 
     def __init__(self, *args, **kwargs):

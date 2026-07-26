@@ -23,14 +23,14 @@ def _line_selling_expr():
     return ExpressionWrapper(
         F("qty") * Coalesce(F("sell_price_usd"), Value(ZERO))
         - Coalesce(F("line_discount_usd"), Value(ZERO)),
-        output_field=DecimalField(max_digits=18, decimal_places=2),
+        output_field=DecimalField(max_digits=18, decimal_places=3),
     )
 
 
 def _line_cost_expr():
     return ExpressionWrapper(
         F("qty") * Coalesce(F("cost_price_usd"), Value(ZERO)),
-        output_field=DecimalField(max_digits=18, decimal_places=2),
+        output_field=DecimalField(max_digits=18, decimal_places=3),
     )
 
 
@@ -157,12 +157,12 @@ def supplier_period_movements(date_from=None, date_to=None, supplier_ids=None):
 
 def period_revenue_from_movements(movements) -> Decimal:
     total = sum((d for d, _c in movements.values()), ZERO)
-    return total.quantize(Decimal("0.01"))
+    return total.quantize(Decimal("0.001"))
 
 
 def period_cogs_from_movements(movements) -> Decimal:
     total = sum((c for _d, c in movements.values()), ZERO)
-    return total.quantize(Decimal("0.01"))
+    return total.quantize(Decimal("0.001"))
 
 
 def client_ar_balances_as_of(on_or_before):

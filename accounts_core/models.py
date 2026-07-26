@@ -131,7 +131,7 @@ class Employee(TimeStampedModel):
     passport_file = models.FileField(upload_to="employee_passports/%Y/%m/", null=True, blank=True)
     monthly_salary = models.DecimalField(
         max_digits=14,
-        decimal_places=2,
+        decimal_places=3,
         default=0,
         help_text="Reference monthly salary in USD (for your records; pay via Operating Expenses).",
     )

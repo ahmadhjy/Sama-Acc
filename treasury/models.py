@@ -48,7 +48,7 @@ class Payment(models.Model):
     payment_method = models.CharField(max_length=30, default="CASH")
     date = models.DateField()
     currency = models.CharField(max_length=3, default="USD")
-    amount = models.DecimalField(max_digits=14, decimal_places=2)
+    amount = models.DecimalField(max_digits=14, decimal_places=3)
     note = models.TextField(blank=True)
     exchange_rate = models.DecimalField(max_digits=14, decimal_places=6, null=True, blank=True)
     reference = models.CharField(max_length=255, blank=True)
@@ -120,7 +120,7 @@ class ARAllocation(models.Model):
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     payment = models.ForeignKey(Payment, on_delete=models.CASCADE, related_name="ar_allocations")
     sales_invoice = models.ForeignKey("sales.SalesInvoice", on_delete=models.PROTECT, related_name="allocations")
-    allocated_amount = models.DecimalField(max_digits=14, decimal_places=2)
+    allocated_amount = models.DecimalField(max_digits=14, decimal_places=3)
     created_at = models.DateTimeField(auto_now_add=True)
 
     def clean(self):
@@ -157,7 +157,7 @@ class APAllocation(models.Model):
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     payment = models.ForeignKey(Payment, on_delete=models.CASCADE, related_name="ap_allocations")
     supplier_bill = models.ForeignKey("purchases.SupplierBill", on_delete=models.PROTECT, related_name="allocations")
-    allocated_amount = models.DecimalField(max_digits=14, decimal_places=2)
+    allocated_amount = models.DecimalField(max_digits=14, decimal_places=3)
     created_at = models.DateTimeField(auto_now_add=True)
 
     def clean(self):
@@ -194,7 +194,7 @@ class AccountTransfer(models.Model):
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     from_account = models.ForeignKey(MoneyAccount, on_delete=models.PROTECT, related_name="transfers_out")
     to_account = models.ForeignKey(MoneyAccount, on_delete=models.PROTECT, related_name="transfers_in")
-    amount = models.DecimalField(max_digits=14, decimal_places=2)
+    amount = models.DecimalField(max_digits=14, decimal_places=3)
     date = models.DateField()
     reference = models.CharField(max_length=255, blank=True)
 
@@ -203,9 +203,9 @@ class ReconciliationRecord(models.Model):
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     money_account = models.ForeignKey(MoneyAccount, on_delete=models.PROTECT, related_name="reconciliations")
     reconciliation_date = models.DateField()
-    expected_closing = models.DecimalField(max_digits=14, decimal_places=2)
-    physical_count = models.DecimalField(max_digits=14, decimal_places=2)
-    difference = models.DecimalField(max_digits=14, decimal_places=2)
+    expected_closing = models.DecimalField(max_digits=14, decimal_places=3)
+    physical_count = models.DecimalField(max_digits=14, decimal_places=3)
+    difference = models.DecimalField(max_digits=14, decimal_places=3)
     reason = models.TextField()
     created_at = models.DateTimeField(auto_now_add=True)
 

@@ -30,7 +30,7 @@ def _period_invoices(date_from=None, date_to=None):
 
 def period_revenue_usd(date_from=None, date_to=None) -> Decimal:
     total = _period_invoices(date_from, date_to).aggregate(t=Sum("grand_total_usd"))["t"]
-    return (total or ZERO).quantize(Decimal("0.01"))
+    return (total or ZERO).quantize(Decimal("0.001"))
 
 
 def period_cogs_usd(date_from=None, date_to=None) -> Decimal:
@@ -44,7 +44,7 @@ def period_cogs_usd(date_from=None, date_to=None) -> Decimal:
     if date_to:
         qs = qs.filter(invoice__issue_date__lte=date_to)
     total = qs.aggregate(t=Sum(cost_expr))["t"]
-    return (total or ZERO).quantize(Decimal("0.01"))
+    return (total or ZERO).quantize(Decimal("0.001"))
 
 
 def period_opex_qs(date_from=None, date_to=None):
@@ -59,7 +59,7 @@ def period_opex_qs(date_from=None, date_to=None):
 
 def period_opex_usd(date_from=None, date_to=None) -> Decimal:
     return (period_opex_qs(date_from, date_to).aggregate(t=Sum("amount_usd"))["t"] or Decimal("0.00")).quantize(
-        Decimal("0.01")
+        Decimal("0.001")
     )
 
 

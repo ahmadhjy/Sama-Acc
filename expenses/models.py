@@ -27,8 +27,8 @@ class OperatingExpense(models.Model):
         blank=True,
         help_text="USD = amount × rate when currency is not USD.",
     )
-    amount = models.DecimalField(max_digits=14, decimal_places=2)
-    amount_usd = models.DecimalField(max_digits=14, decimal_places=2, default=Decimal("0.00"))
+    amount = models.DecimalField(max_digits=14, decimal_places=3)
+    amount_usd = models.DecimalField(max_digits=14, decimal_places=3, default=Decimal("0.000"))
     description = models.TextField(blank=True)
     status = models.CharField(max_length=10, choices=Status.choices, default=Status.DRAFT)
     posted_at = models.DateTimeField(null=True, blank=True)
@@ -51,12 +51,14 @@ class OperatingExpense(models.Model):
         return self.expense_no or str(self.pk)
 
     def recalc_usd(self):
+        from accounts_core.money import money_q
+
         if (self.currency or "USD").upper() == "USD":
-            self.amount_usd = (self.amount or Decimal("0")).quantize(Decimal("0.01"))
+            self.amount_usd = money_q(self.amount or 0)
         elif self.exchange_rate_to_usd and self.exchange_rate_to_usd > 0:
-            self.amount_usd = ((self.amount or Decimal("0")) * self.exchange_rate_to_usd).quantize(Decimal("0.01"))
+            self.amount_usd = money_q((self.amount or Decimal("0")) * self.exchange_rate_to_usd)
         else:
-            self.amount_usd = Decimal("0.00")
+            self.amount_usd = money_q(0)
 
     def post(self, user=None):
         from django.utils import timezone

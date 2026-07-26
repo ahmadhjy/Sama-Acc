@@ -54,7 +54,7 @@ def build_client_statement_rows(client, date_from=None, date_to=None):
                 continue
             if date_to and line_date and line_date > date_to:
                 continue
-            amt = line.line_selling_amount_usd().quantize(Decimal("0.01"))
+            amt = line.line_selling_amount_usd().quantize(Decimal("0.001"))
             st = line.service_type
             if not st and line.service_instance_id and line.service_instance:
                 st = line.service_instance.service_type

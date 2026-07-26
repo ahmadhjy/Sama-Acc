@@ -403,7 +403,7 @@ def activity_trial_balance(request):
     opex_groups = period_opex_by_category(df, dt)
     group_sum = Decimal("0.00")
     for grp in opex_groups:
-        amt = (grp["total"] or Decimal("0.00")).quantize(Decimal("0.01"))
+        amt = (grp["total"] or Decimal("0.00")).quantize(Decimal("0.001"))
         group_sum += amt
         code = (grp["category__code"] or "OPEX")[:32]
         name = grp["category__name"] or "Operating expense"
@@ -419,8 +419,8 @@ def activity_trial_balance(request):
             }
         )
     # If grouping ever drifts from the full sum, keep the P&L card correct.
-    remainder = (opex_total - group_sum).quantize(Decimal("0.01"))
-    if abs(remainder) >= Decimal("0.01"):
+    remainder = (opex_total - group_sum).quantize(Decimal("0.001"))
+    if abs(remainder) >= Decimal("0.001"):
         rows.append(
             {
                 "account": "OPEX-OTHER",
@@ -543,7 +543,7 @@ def suppliers_trial_balance(request):
         opening = supplier_ap_balance(supplier, day_before) if df else Decimal("0.00")
         debit, credit = _supplier_period_movement(supplier, df, dt)
         closing = opening + credit - debit
-        if abs(closing) < Decimal("0.01"):
+        if abs(closing) < Decimal("0.001"):
             continue
         bill_q = SupplierBill.objects.filter(supplier=supplier, status=SupplierBill.Status.POSTED)
         if df:

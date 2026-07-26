@@ -150,8 +150,8 @@ class SalesInvoiceLineBaseForm(forms.ModelForm):
             "line_data": forms.HiddenInput(attrs={"class": "line-data-json"}),
             "qty": forms.HiddenInput(),
             "line_discount": forms.HiddenInput(),
-            "sell_price": forms.NumberInput(attrs={"step": "0.01", "placeholder": "0.00"}),
-            "cost_price": forms.NumberInput(attrs={"step": "0.01", "placeholder": "0.00"}),
+            "sell_price": forms.NumberInput(attrs={"step": "0.001", "placeholder": "0.000"}),
+            "cost_price": forms.NumberInput(attrs={"step": "0.001", "placeholder": "0.000"}),
             "service_date": forms.DateInput(attrs={"type": "date", "class": "line-service-date"}),
             "destination": forms.Select(attrs={"class": "destination-select"}),
         }
@@ -317,7 +317,7 @@ class SalesInvoiceScheduledPaymentForm(forms.ModelForm):
         fields = ["due_date", "amount", "note", "is_paid"]
         widgets = {
             "due_date": forms.DateInput(attrs={"type": "date", "class": "schedule-due-date"}),
-            "amount": forms.NumberInput(attrs={"step": "0.01", "min": "0.01", "class": "schedule-amount"}),
+            "amount": forms.NumberInput(attrs={"step": "0.001", "min": "0.001", "class": "schedule-amount"}),
             "note": forms.TextInput(attrs={"class": "schedule-note", "placeholder": "Note", "maxlength": "500"}),
             "is_paid": forms.CheckboxInput(attrs={"class": "schedule-is-paid"}),
         }

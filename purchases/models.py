@@ -23,8 +23,8 @@ class SupplierBill(models.Model):
     posted_by = models.ForeignKey(
         settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL, related_name="posted_supplier_bills"
     )
-    subtotal = models.DecimalField(max_digits=14, decimal_places=2, default=Decimal("0.00"))
-    grand_total = models.DecimalField(max_digits=14, decimal_places=2, default=Decimal("0.00"))
+    subtotal = models.DecimalField(max_digits=14, decimal_places=3, default=Decimal("0.000"))
+    grand_total = models.DecimalField(max_digits=14, decimal_places=3, default=Decimal("0.000"))
     created_at = models.DateTimeField(auto_now_add=True)
 
     def __str__(self):
@@ -72,7 +72,7 @@ class SupplierBillLine(models.Model):
     line_kind = models.CharField(max_length=10, choices=LineKind.choices, default=LineKind.SERVICE)
     expense_category = models.ForeignKey("purchases.ExpenseCategory", null=True, blank=True, on_delete=models.SET_NULL)
     description = models.CharField(max_length=255, blank=True)
-    cost_amount = models.DecimalField(max_digits=14, decimal_places=2, default=Decimal("0.00"))
+    cost_amount = models.DecimalField(max_digits=14, decimal_places=3, default=Decimal("0.000"))
     notes = models.CharField(max_length=255, blank=True)
 
 
@@ -103,7 +103,7 @@ class SupplierLedgerLine(models.Model):
     line_seq = models.PositiveSmallIntegerField(default=0)
     dc = models.CharField(max_length=1, choices=DC.choices, default=DC.CREDIT)
     line_date = models.DateField()
-    amount = models.DecimalField(max_digits=14, decimal_places=2)
+    amount = models.DecimalField(max_digits=14, decimal_places=3)
     invoice_no = models.CharField(max_length=32, blank=True)
     description = models.CharField(max_length=255, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)

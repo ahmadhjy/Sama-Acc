@@ -305,15 +305,15 @@ class Command(BaseCommand):
             if plan == "full":
                 amt = total
             elif plan == "partial":
-                amt = (total * Decimal("0.55")).quantize(Decimal("0.01"))
+                amt = (total * Decimal("0.55")).quantize(Decimal("0.001"))
             elif plan == "overpay":
-                amt = (total * Decimal("1.15")).quantize(Decimal("0.01"))
+                amt = (total * Decimal("1.15")).quantize(Decimal("0.001"))
             else:
                 amt = total
 
             pay_currency = "USD"
             if inv.currency != "USD":
-                amt = (inv.grand_total_usd * (amt / total if total else Decimal("1"))).quantize(Decimal("0.01"))
+                amt = (inv.grand_total_usd * (amt / total if total else Decimal("1"))).quantize(Decimal("0.001"))
 
             pay_date = inv.issue_date + timedelta(days=rng.randint(2, 12))
             if pay_date > today:
@@ -356,7 +356,7 @@ class Command(BaseCommand):
             if rng.random() < 0.35:
                 continue
             pay_n += 1
-            amt = (bill.grand_total * Decimal(rng.choice(["0.5", "0.7", "1.0"]))).quantize(Decimal("0.01"))
+            amt = (bill.grand_total * Decimal(rng.choice(["0.5", "0.7", "1.0"]))).quantize(Decimal("0.001"))
             if amt <= 0:
                 continue
             p = Payment.objects.create(

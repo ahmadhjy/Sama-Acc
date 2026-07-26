@@ -178,9 +178,9 @@ def invoice_list(request):
         Decimal("0.00"),
     )
     total_cost_usd = sum((inv.total_line_cost_usd() for inv in totals_invoices), Decimal("0.00"))
-    total_profit_usd = (total_selling_usd - total_cost_usd).quantize(Decimal("0.01"))
-    total_selling_usd = total_selling_usd.quantize(Decimal("0.01"))
-    total_cost_usd = total_cost_usd.quantize(Decimal("0.01"))
+    total_profit_usd = (total_selling_usd - total_cost_usd).quantize(Decimal("0.001"))
+    total_selling_usd = total_selling_usd.quantize(Decimal("0.001"))
+    total_cost_usd = total_cost_usd.quantize(Decimal("0.001"))
     return render_or_pdf(
         request,
         "sales/invoice_list.html",
@@ -210,7 +210,7 @@ def scheduled_payment_list(request):
     )
     unpaid_qs = base_qs.filter(is_paid=False)
     overdue_count = unpaid_qs.filter(due_date__lt=today).count()
-    unpaid_total = (unpaid_qs.aggregate(t=Sum("amount"))["t"] or Decimal("0.00")).quantize(Decimal("0.01"))
+    unpaid_total = (unpaid_qs.aggregate(t=Sum("amount"))["t"] or Decimal("0.00")).quantize(Decimal("0.001"))
 
     return render(
         request,

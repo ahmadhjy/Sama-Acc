@@ -77,12 +77,12 @@ class SalesInvoice(models.Model):
         on_delete=models.SET_NULL,
         related_name="voided_sales_invoices",
     )
-    subtotal = models.DecimalField(max_digits=14, decimal_places=2, default=Decimal("0.00"))
-    discount_total = models.DecimalField(max_digits=14, decimal_places=2, default=Decimal("0.00"))
-    grand_total = models.DecimalField(max_digits=14, decimal_places=2, default=Decimal("0.00"))
-    subtotal_usd = models.DecimalField(max_digits=14, decimal_places=2, default=Decimal("0.00"))
-    discount_total_usd = models.DecimalField(max_digits=14, decimal_places=2, default=Decimal("0.00"))
-    grand_total_usd = models.DecimalField(max_digits=14, decimal_places=2, default=Decimal("0.00"))
+    subtotal = models.DecimalField(max_digits=14, decimal_places=3, default=Decimal("0.000"))
+    discount_total = models.DecimalField(max_digits=14, decimal_places=3, default=Decimal("0.000"))
+    grand_total = models.DecimalField(max_digits=14, decimal_places=3, default=Decimal("0.000"))
+    subtotal_usd = models.DecimalField(max_digits=14, decimal_places=3, default=Decimal("0.000"))
+    discount_total_usd = models.DecimalField(max_digits=14, decimal_places=3, default=Decimal("0.000"))
+    grand_total_usd = models.DecimalField(max_digits=14, decimal_places=3, default=Decimal("0.000"))
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
@@ -155,7 +155,7 @@ class SalesInvoice(models.Model):
         if r is None:
             return
         g = self.grand_total or Decimal("0.00")
-        self.grand_total_usd = (g * r).quantize(Decimal("0.01"))
+        self.grand_total_usd = (g * r).quantize(Decimal("0.001"))
         line_updates = []
         for line in self.lines.all():
             line.sell_price_usd = ((line.sell_price or Decimal("0")) * r).quantize(Decimal("0.0001"))
@@ -342,9 +342,9 @@ class SalesInvoiceLine(models.Model):
         related_name="invoice_lines",
     )
     qty = models.DecimalField(max_digits=10, decimal_places=2, default=Decimal("1.00"))
-    sell_price = models.DecimalField(max_digits=14, decimal_places=2, default=Decimal("0.00"))
-    cost_price = models.DecimalField(max_digits=14, decimal_places=2, default=Decimal("0.00"))
-    line_discount = models.DecimalField(max_digits=14, decimal_places=2, default=Decimal("0.00"))
+    sell_price = models.DecimalField(max_digits=14, decimal_places=3, default=Decimal("0.000"))
+    cost_price = models.DecimalField(max_digits=14, decimal_places=3, default=Decimal("0.000"))
+    line_discount = models.DecimalField(max_digits=14, decimal_places=3, default=Decimal("0.000"))
     sell_price_usd = models.DecimalField(max_digits=14, decimal_places=4, default=Decimal("0.00"))
     cost_price_usd = models.DecimalField(max_digits=14, decimal_places=4, default=Decimal("0.00"))
     line_discount_usd = models.DecimalField(max_digits=14, decimal_places=4, default=Decimal("0.00"))
@@ -499,7 +499,7 @@ class SalesInvoiceScheduledPayment(models.Model):
         related_name="scheduled_payments",
     )
     due_date = models.DateField()
-    amount = models.DecimalField(max_digits=14, decimal_places=2)
+    amount = models.DecimalField(max_digits=14, decimal_places=3)
     note = models.TextField(blank=True, default="")
     is_paid = models.BooleanField(default=False)
     paid_at = models.DateTimeField(null=True, blank=True)
@@ -534,7 +534,7 @@ class CreditNote(models.Model):
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     credit_note_no = models.CharField(max_length=32, unique=True)
-    amount = models.DecimalField(max_digits=14, decimal_places=2)
+    amount = models.DecimalField(max_digits=14, decimal_places=3)
     reason = models.TextField(blank=True)
     status = models.CharField(max_length=10, choices=Status.choices, default=Status.DRAFT)
     created_at = models.DateTimeField(auto_now_add=True)

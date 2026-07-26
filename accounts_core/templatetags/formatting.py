@@ -8,8 +8,8 @@ register = template.Library()
 
 
 @register.filter(name="money")
-def money(value, places=2):
-    """Format Decimal/number for display (e.g. 85276.40 instead of 85276.40000000)."""
+def money(value, places=3):
+    """Format Decimal/number for display (e.g. 245.015)."""
     if value is None or value == "":
         return "—"
     try:

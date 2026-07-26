@@ -9,5 +9,5 @@ def payment_usd_amount(payment: Payment) -> Decimal:
         return payment.amount
     rate = payment.exchange_rate
     if rate is not None and rate > 0:
-        return (payment.amount * rate).quantize(Decimal("0.01"))
+        return (payment.amount * rate).quantize(Decimal("0.001"))
     return payment.amount

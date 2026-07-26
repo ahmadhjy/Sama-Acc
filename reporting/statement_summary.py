@@ -96,7 +96,7 @@ def build_client_summary_rows(clients, date_from=None, date_to=None, *, include_
         # Period balance (same date filter as tot debit/credit).
         # Balance debit = they owe you; balance credit = credit balance (you owe them).
         period_balance = debit - credit
-        if abs(period_balance) < Decimal("0.01") and not include_zero_balances:
+        if abs(period_balance) < Decimal("0.001") and not include_zero_balances:
             continue
         bal_dr, bal_cr = _split_balance_dr_cr(period_balance)
         rows.append(
@@ -141,7 +141,7 @@ def build_supplier_summary_rows(suppliers, date_from=None, date_to=None, *, incl
         if debit == 0 and credit == 0:
             continue
         period_balance = debit - credit
-        if abs(period_balance) < Decimal("0.01") and not include_zero_balances:
+        if abs(period_balance) < Decimal("0.001") and not include_zero_balances:
             continue
         bal_dr, bal_cr = _split_balance_dr_cr(period_balance)
         rows.append(
@@ -171,7 +171,7 @@ def period_client_soa_tot_dr_cr(date_from=None, date_to=None, clients=None):
     movements = client_period_movements(date_from, date_to, client_ids=client_ids)
     tot_dr = sum((d for d, _c in movements.values()), Decimal("0.00"))
     tot_cr = sum((c for _d, c in movements.values()), Decimal("0.00"))
-    return tot_dr.quantize(Decimal("0.01")), tot_cr.quantize(Decimal("0.01"))
+    return tot_dr.quantize(Decimal("0.001")), tot_cr.quantize(Decimal("0.001"))
 
 
 def period_supplier_soa_tot_dr_cr(date_from=None, date_to=None, suppliers=None):
@@ -183,7 +183,7 @@ def period_supplier_soa_tot_dr_cr(date_from=None, date_to=None, suppliers=None):
     movements = supplier_period_movements(date_from, date_to, supplier_ids=supplier_ids)
     tot_dr = sum((d for d, _c in movements.values()), Decimal("0.00"))
     tot_cr = sum((c for _d, c in movements.values()), Decimal("0.00"))
-    return tot_dr.quantize(Decimal("0.01")), tot_cr.quantize(Decimal("0.01"))
+    return tot_dr.quantize(Decimal("0.001")), tot_cr.quantize(Decimal("0.001"))
 
 
 def summarize_totals(rows):

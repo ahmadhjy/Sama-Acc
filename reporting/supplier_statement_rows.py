@@ -172,7 +172,7 @@ def _append_invoice_line_cost_rows(rows, supplier, date_from=None, date_to=None,
             continue
         inv = line.invoice
         svc_date = line.effective_service_date()
-        amt = line.line_cost_amount_usd().quantize(Decimal("0.01"))
+        amt = line.line_cost_amount_usd().quantize(Decimal("0.001"))
         st = line.service_type
         if not st and line.service_instance_id and line.service_instance:
             st = line.service_instance.service_type
@@ -368,8 +368,8 @@ def build_supplier_statement_rows(supplier, date_from=None, date_to=None):
             ref_url = invoice_ref_url(inv_id) if inv_id else None
             if ref_url is None:
                 ref_url = _ledger_payment_ref_url(line, legacy_payments)
-            debit = line.amount.quantize(Decimal("0.01")) if line.dc == SupplierLedgerLine.DC.DEBIT else Decimal("0.00")
-            credit = line.amount.quantize(Decimal("0.01")) if line.dc == SupplierLedgerLine.DC.CREDIT else Decimal("0.00")
+            debit = line.amount.quantize(Decimal("0.001")) if line.dc == SupplierLedgerLine.DC.DEBIT else Decimal("0.00")
+            credit = line.amount.quantize(Decimal("0.001")) if line.dc == SupplierLedgerLine.DC.CREDIT else Decimal("0.00")
             rows.append(
                 {
                     "date": line.line_date,

@@ -20,7 +20,7 @@ class OperatingExpenseForm(forms.ModelForm):
         ]
         widgets = {
             "expense_date": forms.DateInput(attrs={"type": "date"}),
-            "amount": forms.NumberInput(attrs={"step": "0.01", "min": "0.01"}),
+            "amount": forms.NumberInput(attrs={"step": "0.001", "min": "0.001"}),
             "exchange_rate_to_usd": forms.NumberInput(attrs={"step": "0.000001", "min": "0"}),
             "description": forms.Textarea(attrs={"rows": 3}),
         }

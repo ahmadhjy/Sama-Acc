@@ -831,7 +831,7 @@
     const curEl = document.getElementById('id_currency');
     const curLab = document.getElementById('invoice-selling-currency');
     const code = curEl && curEl.value ? curEl.value : 'USD';
-    if (totalEl) totalEl.textContent = total.toFixed(2);
+    if (totalEl) totalEl.textContent = total.toFixed(3);
     if (curLab) curLab.textContent = code;
     return total;
   }
@@ -854,18 +854,18 @@
       const docCur = document.getElementById('fx-doc-currency');
       const rateDisp = document.getElementById('fx-rate-display');
       const usdTotal = document.getElementById('fx-usd-total');
-      if (docAmt) docAmt.textContent = gt.toFixed(2);
+      if (docAmt) docAmt.textContent = gt.toFixed(3);
       if (docCur) docCur.textContent = code;
       if (rateDisp) rateDisp.textContent = code === 'USD' ? '1.00 (USD)' : (rate > 0 ? rate : '—');
-      if (usdTotal) usdTotal.textContent = usd.toFixed(2) + ' USD';
+      if (usdTotal) usdTotal.textContent = usd.toFixed(3) + ' USD';
     }
     if (!hint) return;
     if (code === 'USD') {
-      hint.textContent = gt !== 0 ? ('Stored USD total: ' + gt.toFixed(2)) : '';
+      hint.textContent = gt !== 0 ? ('Stored USD total: ' + gt.toFixed(3)) : '';
       return;
     }
     if (rate > 0 && gt !== 0) {
-      hint.textContent = gt.toFixed(2) + ' ' + code + ' × ' + rate + ' = ' + usd.toFixed(2) + ' USD (stored for reports and supplier bills).';
+      hint.textContent = gt.toFixed(3) + ' ' + code + ' × ' + rate + ' = ' + usd.toFixed(3) + ' USD (stored for reports and supplier bills).';
     } else {
       hint.textContent = 'Enter currency, exchange rate (to USD), and total amount.';
     }
@@ -887,14 +887,14 @@
       const c = parseFloat(costIn && costIn.value !== '' ? costIn.value : '0') || 0;
       sum += q * c;
     });
-    el.textContent = sum.toFixed(2);
+    el.textContent = sum.toFixed(3);
     const cur = document.getElementById('id_currency');
     const code = cur && cur.value ? cur.value : 'USD';
     if (lab) lab.textContent = code;
     const rate = getFxRate();
     if (elUsd) {
       const mult = code === 'USD' ? 1 : rate;
-      if (mult > 0) elUsd.textContent = (sum * mult).toFixed(2);
+      if (mult > 0) elUsd.textContent = (sum * mult).toFixed(3);
       else elUsd.textContent = '—';
     }
   }

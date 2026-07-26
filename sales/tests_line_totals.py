@@ -143,3 +143,31 @@ class InvoiceLineTotalTests(TestCase):
 
         bill = SupplierBill.objects.get(supplier=self.supplier)
         self.assertEqual(bill.grand_total, Decimal("-80.00"))
+
+    def test_three_decimal_sell_and_cost_are_accepted(self):
+        invoice = SalesInvoice.objects.create(
+            invoice_no="TMP-3DP",
+            client=self.client_obj,
+            sales_employee=self.employee,
+            issue_date=date.today(),
+            currency="USD",
+        )
+        SalesInvoiceLine.objects.create(
+            invoice=invoice,
+            service_type=self.hotel,
+            supplier=self.supplier,
+            destination=self.hotel_destination,
+            line_employee=self.employee,
+            qty=Decimal("1"),
+            sell_price=Decimal("245.015"),
+            cost_price=Decimal("198.505"),
+        )
+        invoice.recalc_usd_amounts()
+        invoice.recalc_totals_from_lines()
+        self.assertEqual(invoice.grand_total, Decimal("245.015"))
+        invoice.post(self.user)
+        invoice.refresh_from_db()
+        line = invoice.lines.get()
+        self.assertEqual(line.sell_price, Decimal("245.015"))
+        self.assertEqual(line.cost_price, Decimal("198.505"))
+        self.assertEqual(invoice.grand_total_usd, Decimal("245.015"))

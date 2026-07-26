@@ -68,8 +68,8 @@
     if (!hint || !amt) return;
     const a = parseFloat(amt.value) || 0;
     const r = parseFloat(rate && rate.value ? rate.value : '1') || 1;
-    if (code === 'USD') hint.textContent = a ? ('USD amount: ' + a.toFixed(2)) : '';
-    else if (a && r) hint.textContent = a.toFixed(2) + ' ' + code + ' × ' + r + ' = ' + (a * r).toFixed(2) + ' USD';
+    if (code === 'USD') hint.textContent = a ? ('USD amount: ' + a.toFixed(3)) : '';
+    else if (a && r) hint.textContent = a.toFixed(3) + ' ' + code + ' × ' + r + ' = ' + (a * r).toFixed(3) + ' USD';
     else hint.textContent = 'Enter amount and exchange rate to see USD equivalent.';
   }
   ['change','input'].forEach(ev => {

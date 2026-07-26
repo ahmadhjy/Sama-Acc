@@ -94,11 +94,11 @@ def build_dashboard_analytics(request, *, revenue=None, cogs=None, opex_total=No
     sell_expr = ExpressionWrapper(
         F("qty") * Coalesce(F("sell_price_usd"), Value(Decimal("0.00")))
         - Coalesce(F("line_discount_usd"), Value(Decimal("0.00"))),
-        output_field=DecimalField(max_digits=18, decimal_places=2),
+        output_field=DecimalField(max_digits=18, decimal_places=3),
     )
     cost_expr = ExpressionWrapper(
         F("qty") * Coalesce(F("cost_price_usd"), Value(Decimal("0.00"))),
-        output_field=DecimalField(max_digits=18, decimal_places=2),
+        output_field=DecimalField(max_digits=18, decimal_places=3),
     )
     salesman_lines = SalesInvoiceLine.objects.filter(
         line_employee__role=Employee.EmployeeRole.SALES,
@@ -171,7 +171,7 @@ def build_dashboard_analytics(request, *, revenue=None, cogs=None, opex_total=No
             if hasattr(raw, "date") and callable(raw.date):
                 raw = raw.date()
             key = date(raw.year, raw.month, 1)
-            month_totals[key] = (row["total"] or Decimal("0.00")).quantize(Decimal("0.01"))
+            month_totals[key] = (row["total"] or Decimal("0.00")).quantize(Decimal("0.001"))
 
     monthly_revenue = []
     y, m = chart_from.year, chart_from.month
