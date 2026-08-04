@@ -94,7 +94,8 @@ def sync_ledger_from_payment(payment: Payment, *, old_supplier_id=None) -> int:
     if payment.money_account_id:
         desc = payment.money_account.name
     if payment.note:
-        desc = (f"{desc} — {payment.note}" if desc else payment.note)[:255]
+        note = payment.note.strip()
+        desc = (f"{desc} / {note}" if desc else note)[:255]
     if payment.reference and not desc:
         desc = payment.reference[:255]
 

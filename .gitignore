@@ -14,3 +14,6 @@ db.sqlite3
 
 # Do not commit raw backup files
 *.bak
+*.zip
+.sama_b2_env
+sama_backup_logs/

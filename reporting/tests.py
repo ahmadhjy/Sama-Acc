@@ -957,7 +957,7 @@ class ClientPaymentDirectionStatementTests(TestCase):
         self.assertEqual(refund["debit"], Decimal("25.00"))
         self.assertEqual(refund["credit"], Decimal("0.00"))
 
-    def test_client_statement_hides_payment_note_and_reference(self):
+    def test_client_statement_shows_account_and_note(self):
         pay = Payment.objects.create(
             receipt_no="PAY-2026-CLI-NOTE",
             direction=Payment.Direction.IN,
@@ -968,19 +968,17 @@ class ClientPaymentDirectionStatementTests(TestCase):
             currency="USD",
             amount=Decimal("10.00"),
             reference="internal ref text",
-            note="internal note, client must not see this",
+            note="paid in LBP",
             status=Payment.Status.DRAFT,
         )
         pay.post(self.user)
         rows = build_client_statement_rows(self.client_obj)
         row = next(r for r in rows if r["ref"] == "PAY-2026-CLI-NOTE")
-        # Accountant screen keeps the reference; client-facing export hides it.
-        self.assertEqual(row["description"], "internal ref text - Cash DIR")
-        self.assertEqual(row["export_description"], "Cash DIR")
+        self.assertEqual(row["description"], "Cash DIR / paid in LBP")
+        self.assertEqual(row["export_description"], "Cash DIR / paid in LBP")
 
         from accounts_core.pdf_utils import _flatten_statement_row
 
         cells = _flatten_statement_row(row)
-        self.assertIn("Cash DIR", cells)
-        self.assertNotIn("internal ref text - Cash DIR", cells)
+        self.assertIn("Cash DIR / paid in LBP", cells)
 

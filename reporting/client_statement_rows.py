@@ -23,16 +23,23 @@ def _client_payments_qs(client, date_from=None, date_to=None, direction=None):
     return qs.select_related("money_account")
 
 
-def _payment_statement_description(payment: Payment) -> str:
-    """On-screen (accountant) description: reference plus money account."""
-    ref_no = (payment.reference or "").strip() or "—"
+def _payment_account_note_description(payment: Payment) -> str:
+    """Money account, with optional note: 'Cash USD / paid in LBP'."""
     account = payment.money_account.name if payment.money_account_id else "—"
-    return f"{ref_no} - {account}"
+    note = (payment.note or "").strip()
+    if note:
+        return f"{account} / {note}"
+    return account
+
+
+def _payment_statement_description(payment: Payment) -> str:
+    """On-screen (accountant) payment description."""
+    return _payment_account_note_description(payment)
 
 
 def _payment_export_description(payment: Payment) -> str:
-    """Client-facing PDF/Excel: only the money account, no internal ref/note text."""
-    return payment.money_account.name if payment.money_account_id else "—"
+    """Client-facing PDF/Excel payment description (same account / note format)."""
+    return _payment_account_note_description(payment)
 
 
 def build_client_statement_rows(client, date_from=None, date_to=None):

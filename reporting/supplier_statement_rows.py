@@ -37,7 +37,11 @@ def _live_supplier_payments_qs(supplier, date_from=None, date_to=None, direction
 
 
 def _payment_supplier_description(payment: Payment) -> str:
-    return payment.money_account.name if payment.money_account_id else "—"
+    account = payment.money_account.name if payment.money_account_id else "—"
+    note = (payment.note or "").strip()
+    if note:
+        return f"{account} / {note}"
+    return account
 
 
 def _line_visible_by_report_dates(line, date_from=None, date_to=None):
