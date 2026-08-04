@@ -87,15 +87,21 @@ def dump_database(dest_dir: Path) -> Path:
 def build_backup_zip(zip_path: Path) -> Path:
     """Create a zip with DB dump, media/, and a small manifest."""
     zip_path.parent.mkdir(parents=True, exist_ok=True)
-    with tempfile.TemporaryDirectory(prefix="sama-backup-") as tmp:
-        tmp_path = Path(tmp)
+    tmp_path = Path(tempfile.mkdtemp(prefix="sama-backup-"))
+    try:
         data_dir = tmp_path / "data"
         data_dir.mkdir()
         dump_database(data_dir)
 
         media_root = Path(settings.MEDIA_ROOT)
         if media_root.exists():
-            shutil.copytree(media_root, data_dir / "media", dirs_exist_ok=True)
+            # Avoid copying broken symlinks / special files that break cleanup on PA.
+            shutil.copytree(
+                media_root,
+                data_dir / "media",
+                dirs_exist_ok=True,
+                ignore_dangling_symlinks=True,
+            )
         else:
             (data_dir / "media").mkdir(exist_ok=True)
 
@@ -120,6 +126,8 @@ def build_backup_zip(zip_path: Path) -> Path:
             for path in data_dir.rglob("*"):
                 if path.is_file():
                     zf.write(path, arcname=str(path.relative_to(data_dir)))
+    finally:
+        shutil.rmtree(tmp_path, ignore_errors=True)
     return zip_path
 
 
