@@ -83,6 +83,9 @@ def _redirect_after_invoice_save(request, invoice):
         require_https=request.is_secure(),
     ):
         return redirect(dest)
+    # Incomplete invoices stay on the edit page so the draft warning is easy to fix.
+    if invoice.invoice_no and str(invoice.invoice_no).startswith("TMP-"):
+        return redirect("sales:invoice_edit", invoice_id=invoice.id)
     return redirect("sales:invoice_list")
 
 

@@ -239,24 +239,31 @@ class SalesInvoice(models.Model):
         super().save(*args, **kwargs)
 
     def _publish_validation_lines(self):
+        errors = []
         if not self.client_id:
-            raise ValueError("Select a client before saving.")
+            errors.append("Select a client before saving.")
         if not self.sales_employee_id:
-            raise ValueError("Select the sales employee before saving.")
+            errors.append("Select the sales employee before saving.")
         if not self.issue_date:
-            raise ValueError("Set the issue date before saving.")
+            errors.append("Set the issue date before saving.")
         lines = list(
             self.lines.select_related("service_type", "service_instance__service_type", "supplier").prefetch_related(
                 "service_type__field_definitions"
             )
         )
         if not lines:
-            raise ValueError("Add at least one service line before saving.")
-        for line in lines:
-            line.validate_line_data()
+            errors.append("Add at least one service line before saving.")
+        else:
+            for line in lines:
+                try:
+                    line.validate_line_data()
+                except ValueError as exc:
+                    errors.append(str(exc))
         r = self.get_effective_rate_to_usd()
         if r is None:
-            raise ValueError("Set the exchange rate (USD per 1 unit of invoice currency) before saving.")
+            errors.append("Set the exchange rate (USD per 1 unit of invoice currency) before saving.")
+        if errors:
+            raise ValueError(" ".join(errors))
         return lines
 
     @transaction.atomic

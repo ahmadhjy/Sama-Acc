@@ -245,6 +245,22 @@
   </div>
 </div>
 
+<div class="qc-modal-backdrop" id="warn-modal-backdrop" aria-hidden="true">
+  <div class="qc-modal" role="dialog" aria-labelledby="warn-modal-title">
+    <div class="qc-modal__header">
+      <h3 id="warn-modal-title">Missing information</h3>
+    </div>
+    <div class="qc-modal__body">
+      <p>This invoice has missing required information. Saving now will keep it as a draft (TMP) until everything is complete.</p>
+      <ul id="warn-modal-list" class="warn-modal-list"></ul>
+    </div>
+    <div class="qc-modal__footer">
+      <button type="button" class="btn btn-secondary" id="warn-modal-edit">Keep editing</button>
+      <button type="button" class="btn" id="warn-modal-save-anyway"><i class="fa-solid fa-check"></i> Save anyway</button>
+    </div>
+  </div>
+</div>
+
 <div class="qc-modal-backdrop" id="quick-modal-backdrop" aria-hidden="true">
   <div class="qc-modal" role="dialog" aria-labelledby="quick-modal-title">
     <div class="qc-modal__header">
@@ -393,7 +409,9 @@
   });
   document.addEventListener('keydown', function(ev) {
     if (ev.key === 'Escape') {
-      if (document.getElementById('leave-modal-backdrop').classList.contains('open')) {
+      if (document.getElementById('warn-modal-backdrop').classList.contains('open')) {
+        closeWarnModal();
+      } else if (document.getElementById('leave-modal-backdrop').classList.contains('open')) {
         closeLeaveModal();
       } else if (document.getElementById('quick-modal-backdrop').classList.contains('open')) {
         closeQuickModal();
@@ -540,14 +558,93 @@
   }
 
   function submitInvoiceForm() {
+    trySubmitInvoiceForm();
+  }
+
+  var saveAnywayConfirmed = false;
+
+  function collectInvoiceWarnings() {
+    syncFormSelectValues();
+    var warnings = [];
+    document.querySelectorAll('#invoice-lines .invoice-line').forEach(function(box) {
+      var del = box.querySelector('input[name$="-DELETE"]');
+      if (del && del.checked) return;
+      var st = box.querySelector('select[name$="service_type"]');
+      if (!st || !st.value) return;
+      collectLineData(box);
+      var title = box.querySelector('.line-title');
+      var lineLabel = title ? title.textContent.trim() : 'Service line';
+      var defs = DEFS[st.value] || [];
+      var data = {};
+      try {
+        var hidden = box.querySelector('.line-data-json');
+        data = hidden && hidden.value ? JSON.parse(hidden.value) : {};
+      } catch (e) { data = {}; }
+      defs.forEach(function(fd) {
+        if (!fd.required) return;
+        var v = data[fd.key];
+        if (v === null || v === undefined || v === '') {
+          warnings.push(lineLabel + ': "' + fd.label + '" is required.');
+        }
+      });
+      var supplier = box.querySelector('select[name$="supplier"]');
+      var supplierVal = '';
+      if (supplier) {
+        if (supplier._choicesInstance) {
+          try {
+            var cv = supplier._choicesInstance.getValue(true);
+            supplierVal = Array.isArray(cv) ? (cv[0] || '') : (cv || '');
+          } catch (e) { supplierVal = supplier.value || ''; }
+        } else {
+          supplierVal = supplier.value || '';
+        }
+      }
+      if (!String(supplierVal).trim()) {
+        warnings.push(lineLabel + ': Supplier is empty.');
+      }
+    });
+    return warnings;
+  }
+
+  function openWarnModal(warnings) {
+    var list = document.getElementById('warn-modal-list');
+    list.innerHTML = '';
+    warnings.forEach(function(w) {
+      var li = document.createElement('li');
+      li.textContent = w;
+      list.appendChild(li);
+    });
+    var backdrop = document.getElementById('warn-modal-backdrop');
+    backdrop.classList.add('open');
+    backdrop.setAttribute('aria-hidden', 'false');
+  }
+
+  function closeWarnModal() {
+    var backdrop = document.getElementById('warn-modal-backdrop');
+    backdrop.classList.remove('open');
+    backdrop.setAttribute('aria-hidden', 'true');
+  }
+
+  function proceedWithInvoiceSave() {
     prepareFormForSave(true);
     allowNavigation = true;
     formDirty = false;
     if (formEl.requestSubmit) {
+      saveAnywayConfirmed = true;
       formEl.requestSubmit();
     } else {
       formEl.submit();
     }
+  }
+
+  function trySubmitInvoiceForm() {
+    prepareFormForSave(false);
+    var warnings = collectInvoiceWarnings();
+    if (warnings.length && !saveAnywayConfirmed) {
+      openWarnModal(warnings);
+      return;
+    }
+    proceedWithInvoiceSave();
   }
 
   function clearQuickCreateWiring(box) {
@@ -591,6 +688,15 @@
   });
   document.getElementById('leave-modal-backdrop').addEventListener('click', function(ev) {
     if (ev.target === ev.currentTarget) closeLeaveModal();
+  });
+
+  document.getElementById('warn-modal-edit').addEventListener('click', closeWarnModal);
+  document.getElementById('warn-modal-save-anyway').addEventListener('click', function() {
+    closeWarnModal();
+    proceedWithInvoiceSave();
+  });
+  document.getElementById('warn-modal-backdrop').addEventListener('click', function(ev) {
+    if (ev.target === ev.currentTarget) closeWarnModal();
   });
 
   document.getElementById('btn-add-client').addEventListener('click', function() {
@@ -1017,10 +1123,16 @@
     if (rateEl) rateEl.addEventListener(ev, function() { updateUsdHint(); updateTotalLineCost(); updateSellingTotal(); });
   });
 
-  document.getElementById('invoice-form').addEventListener('submit', function() {
-    prepareFormForSave(true);
-    allowNavigation = true;
-    formDirty = false;
+  document.getElementById('invoice-form').addEventListener('submit', function(ev) {
+    if (saveAnywayConfirmed) {
+      prepareFormForSave(true);
+      allowNavigation = true;
+      formDirty = false;
+      saveAnywayConfirmed = false;
+      return;
+    }
+    ev.preventDefault();
+    trySubmitInvoiceForm();
   });
 
   document.getElementById('invoice-save-btn').addEventListener('click', function() {
@@ -1040,7 +1152,7 @@
     if (allowNavigation || !formDirty) return;
     var link = ev.target.closest('a[href]');
     if (!link || link.target === '_blank' || link.id === 'invoice-back-link') return;
-    if (link.closest('.qc-modal') || link.closest('#quick-modal-backdrop') || link.closest('#leave-modal-backdrop')) return;
+    if (link.closest('.qc-modal') || link.closest('#quick-modal-backdrop') || link.closest('#leave-modal-backdrop') || link.closest('#warn-modal-backdrop')) return;
     var href = link.getAttribute('href');
     if (!href || href === '#' || href.indexOf('javascript:') === 0) return;
     try {

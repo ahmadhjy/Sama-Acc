@@ -981,6 +981,18 @@ td .btn {
     font-size: 13px;
 }
 
+.warn-modal-list {
+    margin: 12px 0 0;
+    padding-left: 1.25rem;
+    color: #9a3412;
+    font-size: 14px;
+    line-height: 1.45;
+}
+
+.warn-modal-list li + li {
+    margin-top: 6px;
+}
+
 /* Destination search */
 .destination-wrap { position: relative; }
 .destination-search {
