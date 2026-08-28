@@ -4,6 +4,7 @@ from django.contrib.auth.views import LoginView
 from django.db.models import ProtectedError
 from django.http import JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
+from django.urls import reverse
 from django.views.decorators.http import require_http_methods
 
 from accounts_core.employee_forms import EmployeeForm
@@ -14,6 +15,8 @@ from accounts_core.party_codes import next_client_code, next_supplier_code
 from accounts_core.export_names import export_filename
 from accounts_core.models import BookingFile, Client, Employee, Supplier
 from accounts_core.pdf_utils import render_or_pdf
+from portal.access import is_portal_user
+from portal.accounts import portal_account_status, sync_portal_account
 from purchases.models import SupplierBill
 from sales.models import SalesInvoice
 from treasury.models import Payment
@@ -22,6 +25,16 @@ from treasury.models import Payment
 class AppLoginView(LoginView):
     template_name = "accounts_core/login.html"
     redirect_authenticated_user = True
+
+    def get_success_url(self):
+        if is_portal_user(self.request.user):
+            return reverse("portal:home")
+        return super().get_success_url()
+
+    def get_redirect_url(self):
+        if is_portal_user(self.request.user):
+            return reverse("portal:home")
+        return super().get_redirect_url()
 
 
 def dashboard(request):
@@ -88,9 +101,33 @@ def dashboard(request):
     return render(request, "dashboard.html", context)
 
 
+def _portal_post_values(request):
+    enabled = (request.POST.get("portal_enabled") or "").lower() in ("on", "1", "true", "yes")
+    password = request.POST.get("portal_password") or ""
+    confirm = request.POST.get("portal_password_confirm") or ""
+    errors = []
+    if password or confirm:
+        if password != confirm:
+            errors.append("Portal passwords do not match.")
+    return enabled, password, errors
+
+
+def _client_form_context(form, client, is_edit, portal_enabled=None):
+    status = portal_account_status(client) if client else {"enabled": False, "username": "", "user": None}
+    if portal_enabled is None:
+        portal_enabled = status["enabled"]
+    return {
+        "form": form,
+        "client": client,
+        "is_edit": is_edit,
+        "portal_enabled": portal_enabled,
+        "portal_username": status["username"] or (form["client_code"].value() if form else ""),
+    }
+
+
 @login_required
 def clients_list(request):
-    qs = Client.objects.order_by("name_en")
+    qs = Client.objects.select_related("portal_profile__user").order_by("name_en")
     clients = client_list_filters(qs, request)[:500]
     return render_or_pdf(request, "accounts_core/clients_list.html", {"clients": clients}, export_filename("Clients"))
 
@@ -99,27 +136,54 @@ def clients_list(request):
 def client_create(request):
     if request.method == "POST":
         form = ClientForm(request.POST, request.FILES)
-        if form.is_valid():
+        enabled, password, portal_errors = _portal_post_values(request)
+        if form.is_valid() and not portal_errors:
             client = form.save()
+            portal_errors = sync_portal_account(client, enabled=enabled, password=password)
+            if portal_errors:
+                for err in portal_errors:
+                    messages.warning(request, err)
             messages.success(request, f"Client {client.name_en} created.")
             return redirect("accounts_core:client_edit", client_id=client.id)
+        else:
+            for err in portal_errors:
+                messages.error(request, err)
     else:
         form = ClientForm(initial={"client_code": next_client_code()})
-    return render(request, "accounts_core/client_form.html", {"form": form, "client": None, "is_edit": False})
+        enabled = False
+    return render(
+        request,
+        "accounts_core/client_form.html",
+        _client_form_context(form, None, False, portal_enabled=enabled if request.method == "POST" else False),
+    )
 
 
 @login_required
 def client_edit(request, client_id):
-    client = get_object_or_404(Client, pk=client_id)
+    client = get_object_or_404(Client.objects.select_related("portal_profile__user"), pk=client_id)
     if request.method == "POST":
         form = ClientForm(request.POST, request.FILES, instance=client)
-        if form.is_valid():
-            form.save()
-            messages.success(request, f"Client {client.name_en} updated.")
-            return redirect("accounts_core:client_edit", client_id=client.id)
+        enabled, password, portal_errors = _portal_post_values(request)
+        if form.is_valid() and not portal_errors:
+            client = form.save()
+            portal_errors = sync_portal_account(client, enabled=enabled, password=password)
+            if portal_errors:
+                for err in portal_errors:
+                    messages.error(request, err)
+            else:
+                messages.success(request, f"Client {client.name_en} updated.")
+                return redirect("accounts_core:client_edit", client_id=client.id)
+        else:
+            for err in portal_errors:
+                messages.error(request, err)
     else:
         form = ClientForm(instance=client)
-    return render(request, "accounts_core/client_form.html", {"form": form, "client": client, "is_edit": True})
+        enabled = None
+    return render(
+        request,
+        "accounts_core/client_form.html",
+        _client_form_context(form, client, True, portal_enabled=enabled if request.method == "POST" else None),
+    )
 
 
 @login_required

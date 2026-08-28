@@ -1,0 +1,24 @@
+{% extends "portal/base.html" %}
+{% load formatting %}
+{% block title %}Payments{% endblock %}
+{% block content %}
+<section class="portal-hero portal-anim">
+    <p class="portal-kicker">Schedule</p>
+    <h1>Due payments</h1>
+    <p>Installments planned on your invoices. Paid items stay listed for your records.</p>
+</section>
+<div class="portal-card portal-anim">
+    {% for row in rows %}
+    <a class="portal-row" href="{% url 'portal:invoice_detail' row.invoice_id %}">
+        <span>
+            <strong>{{ row.invoice_no }}</strong>
+            <em>Due {{ row.due_date|date:"d M Y" }}</em>
+        </span>
+        <span class="portal-row__amt">{{ row.amount|money:2 }} {{ row.currency }}</span>
+        <span class="portal-pill portal-pill--{{ row.status }}">{{ row.status }}</span>
+    </a>
+    {% empty %}
+    <p class="portal-empty">No payment schedule yet.</p>
+    {% endfor %}
+</div>
+{% endblock %}

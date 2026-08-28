@@ -1,0 +1,58 @@
+{% extends "portal/base.html" %}
+{% load formatting %}
+{% block title %}Statement of account{% endblock %}
+{% block content %}
+<section class="portal-hero portal-anim">
+    <p class="portal-kicker">{{ client.client_code }}</p>
+    <h1>Statement of account</h1>
+    <p>Services billed and payments received, with a running balance in USD.</p>
+</section>
+<div class="portal-card portal-anim">
+    <div class="portal-table-wrap">
+        <table class="portal-table">
+            <thead>
+                <tr>
+                    <th>Date</th>
+                    <th>Type</th>
+                    <th>Details</th>
+                    <th>Ref</th>
+                    <th class="num">Debit</th>
+                    <th class="num">Credit</th>
+                    <th class="num">Balance</th>
+                </tr>
+            </thead>
+            <tbody>
+            {% for row in rows %}
+                <tr>
+                    <td class="cell-nowrap">{{ row.date|date:"d/m/Y" }}</td>
+                    <td>{{ row.type }}</td>
+                    <td>{{ row.description }}</td>
+                    <td>
+                        {% if row.invoice_id %}
+                        <a href="{% url 'portal:invoice_detail' row.invoice_id %}">{{ row.ref }}</a>
+                        {% else %}
+                        {{ row.ref }}
+                        {% endif %}
+                    </td>
+                    <td class="num">{% if row.debit %}{{ row.debit|money:2 }}{% else %}—{% endif %}</td>
+                    <td class="num">{% if row.credit %}{{ row.credit|money:2 }}{% else %}—{% endif %}</td>
+                    <td class="num">{{ row.running_balance|money:2 }}</td>
+                </tr>
+            {% empty %}
+                <tr><td colspan="7">No statement entries yet.</td></tr>
+            {% endfor %}
+            </tbody>
+            {% if rows %}
+            <tfoot>
+                <tr>
+                    <th colspan="4">Closing balance</th>
+                    <th class="num">{{ tot_dr|money:2 }}</th>
+                    <th class="num">{{ tot_cr|money:2 }}</th>
+                    <th class="num">{{ closing_balance|money:2 }}</th>
+                </tr>
+            </tfoot>
+            {% endif %}
+        </table>
+    </div>
+</div>
+{% endblock %}

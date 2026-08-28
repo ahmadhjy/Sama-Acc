@@ -18,6 +18,30 @@
     <a class="btn" href="{% url 'reporting:client_statement' client.id %}">Statement</a>
     {% endif %}
 </form>
+
+<div class="panel" style="margin-top:16px;">
+    <h2 class="title" style="font-size:1.05rem;">Client portal</h2>
+    <p class="muted">Clients sign in at <strong>/portal/</strong> with their account number (client code) and a password you set here. They only see their own invoices, statement, and due payments — never suppliers, costs, or staff screens.</p>
+    <p>
+        <label>Account number (username)</label>
+        <input type="text" value="{{ portal_username }}" readonly class="plain-input">
+        <span class="muted">Same as the client code. Change the client code to change the username.</span>
+    </p>
+    <p>
+        <label>
+            <input type="checkbox" name="portal_enabled" form="client-form" {% if portal_enabled %}checked{% endif %}>
+            Enable portal login
+        </label>
+    </p>
+    <p>
+        <label for="id_portal_password">Portal password</label>
+        <input type="password" name="portal_password" id="id_portal_password" form="client-form" autocomplete="new-password" placeholder="{% if portal_enabled %}Leave blank to keep current password{% else %}Required to enable{% endif %}">
+    </p>
+    <p>
+        <label for="id_portal_password_confirm">Confirm password</label>
+        <input type="password" name="portal_password_confirm" id="id_portal_password_confirm" form="client-form" autocomplete="new-password">
+    </p>
+</div>
 {% if client and client.passport_file %}
 <p class="panel" style="margin-top:12px;">
     <strong>Passport on file:</strong>

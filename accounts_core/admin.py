@@ -37,10 +37,10 @@ class UserAdmin(BaseUserAdmin):
 
 @admin.register(UserProfile)
 class UserProfileAdmin(admin.ModelAdmin):
-    list_display = ("user", "is_main_accountant")
-    list_filter = ("is_main_accountant",)
-    search_fields = ("user__username", "user__email", "user__first_name", "user__last_name")
-    autocomplete_fields = ("user",)
+    list_display = ("user", "is_main_accountant", "is_client_portal", "client")
+    list_filter = ("is_main_accountant", "is_client_portal")
+    search_fields = ("user__username", "user__email", "user__first_name", "user__last_name", "client__client_code", "client__name_en")
+    autocomplete_fields = ("user", "client")
 
 
 @admin.register(CompanyBranding)

@@ -1,0 +1,64 @@
+{% extends "portal/base.html" %}
+{% load formatting %}
+{% block title %}Invoice {{ invoice.invoice_no }}{% endblock %}
+{% block content %}
+<section class="portal-hero portal-anim">
+    <p class="portal-kicker"><a href="{% url 'portal:invoices' %}">Invoices</a></p>
+    <h1>{{ invoice.invoice_no }}</h1>
+    <p>Issued {{ invoice.issue_date|date:"d M Y" }}{% if invoice.due_date %} · due {{ invoice.due_date|date:"d M Y" }}{% endif %}{% if invoice.package_type %} · {{ invoice.get_package_type_display }}{% endif %}</p>
+</section>
+
+<div class="portal-stats">
+    <article class="portal-stat portal-anim"><span>Total</span><strong>{{ total|money:2 }}</strong><em>{{ currency }}</em></article>
+    <article class="portal-stat portal-anim" style="animation-delay:.1s"><span>Paid</span><strong>{{ paid|money:2 }}</strong><em>{{ currency }}</em></article>
+    <article class="portal-stat portal-anim" style="animation-delay:.2s"><span>Still due</span><strong>{{ remaining|money:2 }}</strong><em>{{ currency }}</em></article>
+</div>
+
+<section class="portal-card portal-anim" style="animation-delay:.28s">
+    <header><h2>Services</h2></header>
+    <div class="portal-table-wrap">
+        <table class="portal-table">
+            <thead>
+                <tr>
+                    <th>Date</th>
+                    <th>Service</th>
+                    <th>Destination</th>
+                    <th class="num">Qty</th>
+                    <th class="num">Price</th>
+                    <th class="num">Amount</th>
+                </tr>
+            </thead>
+            <tbody>
+            {% for line in lines %}
+                <tr>
+                    <td>{{ line.date|date:"d/m/Y" }}</td>
+                    <td>{{ line.service }}</td>
+                    <td>{{ line.destination }}</td>
+                    <td class="num">{{ line.qty }}</td>
+                    <td class="num">{{ line.sell_price|money:2 }}</td>
+                    <td class="num">{{ line.amount|money:2 }}</td>
+                </tr>
+            {% empty %}
+                <tr><td colspan="6">No services on this invoice.</td></tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</section>
+
+{% if schedule %}
+<section class="portal-card portal-anim" style="animation-delay:.36s">
+    <header><h2>Payment plan</h2></header>
+    {% for row in schedule %}
+    <div class="portal-row">
+        <span>
+            <strong>{{ row.due_date|date:"d M Y" }}</strong>
+            <em>{% if row.is_paid %}Paid{% else %}Scheduled{% endif %}</em>
+        </span>
+        <span class="portal-row__amt">{{ row.amount|money:2 }} {{ currency }}</span>
+        <span class="portal-pill portal-pill--{{ row.status }}">{{ row.status }}</span>
+    </div>
+    {% endfor %}
+</section>
+{% endif %}
+{% endblock %}

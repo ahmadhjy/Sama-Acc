@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}Client portal{% endblock %} | {{ company.name }}</title>
+    {% load static %}
+    <link rel="icon" type="image/svg+xml" href="{% static 'img/favicon.svg' %}">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,650&family=Nunito+Sans:wght@400;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <link rel="stylesheet" href="{% static 'css/portal.css' %}">
+</head>
+<body class="portal-body">
+    <div class="portal-bg" aria-hidden="true">
+        <span class="portal-orb portal-orb--1"></span>
+        <span class="portal-orb portal-orb--2"></span>
+        <span class="portal-orb portal-orb--3"></span>
+    </div>
+    <header class="portal-top">
+        <a class="portal-brand" href="{% url 'portal:home' %}">
+            <img src="{% static 'media/logo.png' %}" alt="" class="portal-brand__logo" onerror="this.onerror=null;this.src='{% static 'img/favicon.svg' %}';">
+            <span>
+                <strong>{{ company.name }}</strong>
+                <em>Client portal</em>
+            </span>
+        </a>
+        <nav class="portal-nav">
+            <a class="{% if request.resolver_match.url_name == 'home' %}is-active{% endif %}" href="{% url 'portal:home' %}">Home</a>
+            <a class="{% if 'invoice' in request.resolver_match.url_name %}is-active{% endif %}" href="{% url 'portal:invoices' %}">Invoices</a>
+            <a class="{% if request.resolver_match.url_name == 'statement' %}is-active{% endif %}" href="{% url 'portal:statement' %}">Statement</a>
+            <a class="{% if request.resolver_match.url_name == 'payments' %}is-active{% endif %}" href="{% url 'portal:payments' %}">Payments</a>
+        </nav>
+        <div class="portal-user">
+            <span>{{ client.name_en|default:request.user.username }}</span>
+            <form method="post" action="{% url 'portal:logout' %}">
+                {% csrf_token %}
+                <button type="submit" class="portal-logout">Sign out</button>
+            </form>
+        </div>
+        <button type="button" class="portal-menu" id="portal-menu" aria-label="Menu"><i class="fa-solid fa-bars"></i></button>
+    </header>
+    <div class="portal-drawer" id="portal-drawer">
+        <a href="{% url 'portal:home' %}">Home</a>
+        <a href="{% url 'portal:invoices' %}">Invoices</a>
+        <a href="{% url 'portal:statement' %}">Statement</a>
+        <a href="{% url 'portal:payments' %}">Payments</a>
+        <form method="post" action="{% url 'portal:logout' %}">
+            {% csrf_token %}
+            <button type="submit">Sign out</button>
+        </form>
+    </div>
+    <main class="portal-main">
+        {% if messages %}
+        <div class="portal-messages">
+            {% for message in messages %}
+            <div class="portal-alert">{{ message }}</div>
+            {% endfor %}
+        </div>
+        {% endif %}
+        {% block content %}{% endblock %}
+    </main>
+    <footer class="portal-foot">
+        <p>{{ company.tagline|default:"Travel beyond your imagination." }}</p>
+        {% if company.phone %}<p>{{ company.phone }}</p>{% endif %}
+    </footer>
+    <script>
+    (function () {
+        var btn = document.getElementById('portal-menu');
+        var drawer = document.getElementById('portal-drawer');
+        if (btn && drawer) {
+            btn.addEventListener('click', function () { drawer.classList.toggle('is-open'); });
+        }
+    })();
+    </script>
+</body>
+</html>

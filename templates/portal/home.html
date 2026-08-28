@@ -1,0 +1,78 @@
+{% extends "portal/base.html" %}
+{% load formatting %}
+{% block title %}Home{% endblock %}
+{% block content %}
+<section class="portal-hero portal-anim">
+    <p class="portal-kicker">Hello, {{ first_name }}</p>
+    <h1>Your account at a glance</h1>
+    <p>Invoices, due payments, and your running statement — shown just for you.</p>
+</section>
+
+<div class="portal-stats">
+    <article class="portal-stat portal-anim" style="animation-delay:.08s">
+        <span>Balance due</span>
+        <strong>${{ summary.balance|money:2 }}</strong>
+        <em>USD</em>
+    </article>
+    <article class="portal-stat portal-anim" style="animation-delay:.16s">
+        <span>Open invoices</span>
+        <strong>{{ summary.open_invoice_count }}</strong>
+        <em>of {{ summary.invoice_count }} total</em>
+    </article>
+    <article class="portal-stat portal-anim" style="animation-delay:.24s">
+        <span>Upcoming payments</span>
+        <strong>{{ summary.upcoming_count }}</strong>
+        <em>{% if summary.overdue_count %}{{ summary.overdue_count }} overdue{% else %}on schedule{% endif %}</em>
+    </article>
+</div>
+
+{% if summary.next_due %}
+<div class="portal-banner portal-anim" style="animation-delay:.3s">
+    <i class="fa-solid fa-calendar-check"></i>
+    <div>
+        <strong>Next payment</strong>
+        <p>{{ summary.next_due.amount|money:2 }} {{ summary.next_due.currency }} due {{ summary.next_due.due_date|date:"d M Y" }} on invoice {{ summary.next_due.invoice_no }}.</p>
+    </div>
+    <a class="portal-btn portal-btn--ghost" href="{% url 'portal:payments' %}">View payments</a>
+</div>
+{% endif %}
+
+<div class="portal-grid">
+    <section class="portal-card portal-anim" style="animation-delay:.36s">
+        <header>
+            <h2>Recent invoices</h2>
+            <a href="{% url 'portal:invoices' %}">See all</a>
+        </header>
+        {% for card in summary.recent_invoices %}
+        <a class="portal-row" href="{% url 'portal:invoice_detail' card.invoice.id %}">
+            <span>
+                <strong>{{ card.invoice.invoice_no }}</strong>
+                <em>{{ card.invoice.issue_date|date:"d M Y" }}</em>
+            </span>
+            <span class="portal-row__amt">${{ card.total|money:2 }}</span>
+            <span class="portal-pill portal-pill--{{ card.status_label|lower }}">{{ card.status_label }}</span>
+        </a>
+        {% empty %}
+        <p class="portal-empty">No invoices yet.</p>
+        {% endfor %}
+    </section>
+    <section class="portal-card portal-anim" style="animation-delay:.44s">
+        <header>
+            <h2>Due payments</h2>
+            <a href="{% url 'portal:payments' %}">See all</a>
+        </header>
+        {% for row in summary.upcoming_payments %}
+        <a class="portal-row" href="{% url 'portal:invoice_detail' row.invoice_id %}">
+            <span>
+                <strong>{{ row.invoice_no }}</strong>
+                <em>{{ row.due_date|date:"d M Y" }}</em>
+            </span>
+            <span class="portal-row__amt">{{ row.amount|money:2 }} {{ row.currency }}</span>
+            <span class="portal-pill portal-pill--{{ row.status }}">{{ row.status }}</span>
+        </a>
+        {% empty %}
+        <p class="portal-empty">No upcoming payments.</p>
+        {% endfor %}
+    </section>
+</div>
+{% endblock %}

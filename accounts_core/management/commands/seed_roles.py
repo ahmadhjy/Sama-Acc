@@ -9,6 +9,8 @@ class Command(BaseCommand):
         admin_group, _ = Group.objects.get_or_create(name="Admin")
         accounting_group, _ = Group.objects.get_or_create(name="Accounting")
         sales_group, _ = Group.objects.get_or_create(name="Sales")
+        client_group, _ = Group.objects.get_or_create(name="Client")
+        client_group.permissions.clear()
 
         all_perms = Permission.objects.all()
         admin_group.permissions.set(all_perms)

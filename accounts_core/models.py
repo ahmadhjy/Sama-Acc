@@ -20,6 +20,18 @@ class UserProfile(models.Model):
         settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="profile"
     )
     is_main_accountant = models.BooleanField(default=False)
+    is_client_portal = models.BooleanField(
+        default=False,
+        help_text="If set, this login can only use the client portal — never the ERP.",
+    )
+    client = models.OneToOneField(
+        "Client",
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name="portal_profile",
+        help_text="Client record this portal login belongs to.",
+    )
 
     def __str__(self):
         return f"Profile for {self.user}"

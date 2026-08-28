@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sign in | {{ company.name }}</title>
+    {% load static %}
+    <link rel="icon" type="image/svg+xml" href="{% static 'img/favicon.svg' %}">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,650&family=Nunito+Sans:wght@400;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{% static 'css/portal.css' %}">
+</head>
+<body class="portal-body portal-body--login">
+    <div class="portal-bg" aria-hidden="true">
+        <span class="portal-orb portal-orb--1"></span>
+        <span class="portal-orb portal-orb--2"></span>
+        <span class="portal-orb portal-orb--3"></span>
+    </div>
+    <main class="portal-login">
+        <section class="portal-login__card">
+            <img src="{% static 'media/logo.png' %}" alt="{{ company.name }}" class="portal-login__logo" onerror="this.style.display='none'">
+            <p class="portal-login__eyebrow">Welcome back</p>
+            <h1>Your journeys, in one place</h1>
+            <p class="portal-login__lead">Sign in with your account number to see invoices, payments, and your statement of account.</p>
+            <form method="post" class="portal-login__form">
+                {% csrf_token %}
+                {% if form.non_field_errors %}
+                <ul class="portal-errors">{% for err in form.non_field_errors %}<li>{{ err }}</li>{% endfor %}</ul>
+                {% endif %}
+                <label>
+                    Account number
+                    {{ form.username }}
+                    {% for err in form.username.errors %}<span class="portal-field-error">{{ err }}</span>{% endfor %}
+                </label>
+                <label>
+                    Password
+                    {{ form.password }}
+                    {% for err in form.password.errors %}<span class="portal-field-error">{{ err }}</span>{% endfor %}
+                </label>
+                <button type="submit" class="portal-btn">Sign in</button>
+            </form>
+            <p class="portal-login__hint">Need help? Call {{ company.phone|default:"Sama Tours" }}.</p>
+        </section>
+    </main>
+</body>
+</html>

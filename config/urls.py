@@ -23,6 +23,7 @@ from django.views.generic import RedirectView
 urlpatterns = [
     path('admin/', admin.site.urls),
     path("api/", include("api.urls")),
+    path("portal/", include("portal.urls")),
     path("", include("accounts_core.urls")),
     path("catalog/", include("catalog.urls")),
     path("sales/", include("sales.urls")),

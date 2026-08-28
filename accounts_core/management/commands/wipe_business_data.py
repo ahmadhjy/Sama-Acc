@@ -71,6 +71,10 @@ def collect_wipe_plan(*, include_destinations: bool) -> list[tuple[str, object]]
         ("booking files", BookingFile.objects.all()),
         ("passengers", Passenger.objects.all()),
         ("attachments", Attachment.objects.all()),
+        (
+            "client portal logins",
+            get_user_model().objects.filter(profile__is_client_portal=True),
+        ),
         ("clients", Client.objects.all()),
         ("suppliers", Supplier.objects.all()),
         ("employees", Employee.objects.all()),

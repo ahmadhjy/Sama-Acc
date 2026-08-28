@@ -1,0 +1,27 @@
+{% extends "portal/base.html" %}
+{% load formatting %}
+{% block title %}Invoices{% endblock %}
+{% block content %}
+<section class="portal-hero portal-anim">
+    <p class="portal-kicker">Documents</p>
+    <h1>Your invoices</h1>
+    <p>Selling amounts only — each invoice opens with services, destinations, and what is still due.</p>
+</section>
+<div class="portal-card portal-anim">
+    {% for card in cards %}
+    <a class="portal-row portal-row--invoice" href="{% url 'portal:invoice_detail' card.invoice.id %}">
+        <span>
+            <strong>{{ card.invoice.invoice_no }}</strong>
+            <em>{{ card.invoice.issue_date|date:"d M Y" }}{% if card.invoice.package_type %} · {{ card.invoice.get_package_type_display }}{% endif %}</em>
+        </span>
+        <span class="portal-row__stack">
+            <strong>${{ card.total|money:2 }}</strong>
+            <em>{% if card.remaining > 0 %}{{ card.remaining|money:2 }} due{% else %}Paid{% endif %}</em>
+        </span>
+        <span class="portal-pill portal-pill--{{ card.status_label|lower }}">{{ card.status_label }}</span>
+    </a>
+    {% empty %}
+    <p class="portal-empty">You have no invoices yet.</p>
+    {% endfor %}
+</div>
+{% endblock %}

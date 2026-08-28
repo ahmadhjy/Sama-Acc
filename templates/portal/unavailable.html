@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Account unavailable | {{ company.name }}</title>
+    {% load static %}
+    <link rel="stylesheet" href="{% static 'css/portal.css' %}">
+</head>
+<body class="portal-body">
+    <main class="portal-login">
+        <section class="portal-login__card">
+            <h1>Account unavailable</h1>
+            <p class="portal-login__lead">This portal login is not linked to a client record. Please contact Sama Tours for help.</p>
+            <form method="post" action="{% url 'portal:logout' %}">
+                {% csrf_token %}
+                <button type="submit" class="portal-btn">Sign out</button>
+            </form>
+        </section>
+    </main>
+</body>
+</html>
