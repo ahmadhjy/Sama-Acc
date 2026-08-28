@@ -355,3 +355,54 @@ class MoneyAccountPaymentFilterTests(TestCase):
         content = resp.content.decode()
         self.assertIn(f"money_account={self.cash.id}", content)
         self.assertIn("Double-click", content)
+
+
+class PaymentReceiptPdfTests(TestCase):
+    def setUp(self):
+        from django.test import Client as HttpClient
+
+        self.user = get_user_model().objects.create_user(username="receipt-pdf", password="test12345")
+        self.http = HttpClient()
+        self.http.force_login(self.user)
+        self.account = MoneyAccount.objects.create(name="InternalCashXYZ", type=MoneyAccount.AccountType.CASH, currency="USD")
+        self.client_obj = Client.objects.create(client_code="C-RCP", name_en="Receipt Client")
+        self.payment = Payment.objects.create(
+            receipt_no="PAY-RCP-1",
+            direction=Payment.Direction.IN,
+            party_type=Payment.PartyType.CLIENT,
+            client=self.client_obj,
+            money_account=self.account,
+            date=date.today(),
+            currency="USD",
+            amount=Decimal("690.000"),
+            note="INTERNAL NOTE SECRET",
+            status=Payment.Status.POSTED,
+        )
+
+    def test_receipt_page_has_client_pdf_button(self):
+        from django.urls import reverse
+
+        resp = self.http.get(reverse("treasury:payment_receipt", args=[self.payment.id]))
+        self.assertEqual(resp.status_code, 200)
+        self.assertContains(resp, "Download client PDF")
+        self.assertContains(resp, "format=pdf&amp;client=1")
+
+    def test_client_pdf_omits_internal_fields(self):
+        from django.urls import reverse
+
+        from accounts_core.pdf_utils import _prepare_payment_document_pdf
+
+        resp = self.http.get(
+            reverse("treasury:payment_receipt", args=[self.payment.id]),
+            {"format": "pdf", "client": "1"},
+        )
+        self.assertEqual(resp.status_code, 200)
+        self.assertEqual(resp["Content-Type"], "application/pdf")
+        ctx = {"payment": self.payment, "pdf_client_facing": True}
+        _prepare_payment_document_pdf(ctx)
+        blob = " ".join(str(cell) for row in ctx["pdf_table_rows"] for cell in row)
+        self.assertIn("PAY-RCP-1", blob)
+        self.assertIn("Payment received", blob)
+        self.assertNotIn("INTERNAL NOTE SECRET", blob)
+        self.assertNotIn("InternalCashXYZ", blob)
+        self.assertNotIn("POSTED", blob)

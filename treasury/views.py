@@ -335,6 +335,7 @@ def payment_receipt(request, payment_id):
         party = payment.supplier.name
     else:
         party = payment.party_name or "Other"
+    client_facing = (request.GET.get("client") or "").strip().lower() in ("1", "true", "yes")
     return render_or_pdf(
         request,
         "treasury/payment_receipt.html",
@@ -343,8 +344,10 @@ def payment_receipt(request, payment_id):
             "pdf_report_title": "RECEIPT",
             "pdf_report_subtitle": payment.receipt_no,
             "pdf_currency": payment.currency,
+            "pdf_client_facing": client_facing,
+            "pdf_hide_period": True,
         },
-        export_filename("Receipt", payment.receipt_no, party),
+        export_filename("Client_Receipt" if client_facing else "Receipt", payment.receipt_no, party),
     )
 
 
