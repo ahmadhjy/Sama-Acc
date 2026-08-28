@@ -11,12 +11,17 @@ from portal.access import is_portal_user, portal_client_for
 from portal.data import (
     build_portal_invoice_cards,
     build_portal_invoice_detail,
+    build_portal_receipts,
     build_portal_schedule,
     build_portal_statement,
     portal_home_summary,
+    portal_payment_kind,
 )
 from portal.forms import PortalAuthenticationForm
+from accounts_core.export_names import export_filename
+from accounts_core.pdf_utils import render_or_pdf
 from sales.models import SalesInvoice
+from treasury.models import Payment
 
 
 def portal_login_required(view_func):
@@ -127,6 +132,35 @@ def payments(request):
         "portal/payments.html",
         {
             "client": client,
+            "receipts": build_portal_receipts(client),
             "rows": build_portal_schedule(client),
         },
+    )
+
+
+@portal_login_required
+def receipt(request, payment_id):
+    client = request.portal_client
+    payment = get_object_or_404(
+        Payment.objects.select_related("client"),
+        pk=payment_id,
+        client=client,
+        party_type=Payment.PartyType.CLIENT,
+        status=Payment.Status.POSTED,
+    )
+    kind = portal_payment_kind(payment)
+    return render_or_pdf(
+        request,
+        "portal/receipt.html",
+        {
+            "client": client,
+            "payment": payment,
+            "receipt_kind": kind,
+            "pdf_client_facing": True,
+            "pdf_hide_period": True,
+            "pdf_report_title": "RECEIPT",
+            "pdf_report_subtitle": payment.receipt_no,
+            "pdf_currency": payment.currency,
+        },
+        export_filename("Receipt", payment.receipt_no, client.name_en),
     )

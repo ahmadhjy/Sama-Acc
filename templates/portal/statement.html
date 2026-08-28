@@ -28,7 +28,9 @@
                     <td>{{ row.type }}</td>
                     <td>{{ row.description }}</td>
                     <td>
-                        {% if row.invoice_id %}
+                        {% if row.payment_id %}
+                        <a href="{% url 'portal:receipt' row.payment_id %}">{{ row.ref }}</a>
+                        {% elif row.invoice_id %}
                         <a href="{% url 'portal:invoice_detail' row.invoice_id %}">{{ row.ref }}</a>
                         {% else %}
                         {{ row.ref }}

@@ -30,7 +30,7 @@
             <a class="{% if request.resolver_match.url_name == 'home' %}is-active{% endif %}" href="{% url 'portal:home' %}">Home</a>
             <a class="{% if 'invoice' in request.resolver_match.url_name %}is-active{% endif %}" href="{% url 'portal:invoices' %}">Invoices</a>
             <a class="{% if request.resolver_match.url_name == 'statement' %}is-active{% endif %}" href="{% url 'portal:statement' %}">Statement</a>
-            <a class="{% if request.resolver_match.url_name == 'payments' %}is-active{% endif %}" href="{% url 'portal:payments' %}">Payments</a>
+            <a class="{% if request.resolver_match.url_name == 'payments' or request.resolver_match.url_name == 'receipt' %}is-active{% endif %}" href="{% url 'portal:payments' %}">Payments</a>
         </nav>
         <div class="portal-user">
             <span>{{ client.name_en|default:request.user.username }}</span>

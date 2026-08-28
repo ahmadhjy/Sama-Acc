@@ -3,11 +3,29 @@
 {% block title %}Payments{% endblock %}
 {% block content %}
 <section class="portal-hero portal-anim">
-    <p class="portal-kicker">Schedule</p>
-    <h1>Due payments</h1>
-    <p>Installments planned on your invoices. Paid items stay listed for your records.</p>
+    <p class="portal-kicker">Account</p>
+    <h1>Payments & receipts</h1>
+    <p>Download a receipt for payments we have received, and track upcoming installments.</p>
 </section>
-<div class="portal-card portal-anim">
+
+<section class="portal-card portal-anim">
+    <header><h2>Receipts</h2></header>
+    {% for row in receipts %}
+    <a class="portal-row" href="{% url 'portal:receipt' row.id %}">
+        <span>
+            <strong>{{ row.receipt_no }}</strong>
+            <em>{{ row.date|date:"d M Y" }} · {{ row.kind }}</em>
+        </span>
+        <span class="portal-row__amt">{{ row.amount|money:2 }} {{ row.currency }}</span>
+        <span class="portal-pill {% if row.direction == 'OUT' %}portal-pill--overdue{% else %}portal-pill--paid{% endif %}">{{ row.kind }}</span>
+    </a>
+    {% empty %}
+    <p class="portal-empty">No receipts yet.</p>
+    {% endfor %}
+</section>
+
+<section class="portal-card portal-anim" style="animation-delay:.12s; margin-top:16px;">
+    <header><h2>Due payments</h2></header>
     {% for row in rows %}
     <a class="portal-row" href="{% url 'portal:invoice_detail' row.invoice_id %}">
         <span>
@@ -20,5 +38,5 @@
     {% empty %}
     <p class="portal-empty">No payment schedule yet.</p>
     {% endfor %}
-</div>
+</section>
 {% endblock %}

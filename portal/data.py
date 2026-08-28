@@ -120,6 +120,7 @@ def build_portal_statement(client):
                 "description": "Payment received",
                 "ref": pay.receipt_no,
                 "invoice_id": None,
+                "payment_id": pay.id,
                 "debit": Decimal("0.00"),
                 "credit": payment_usd_amount(pay),
                 "sort_seq": pay.created_at,
@@ -135,6 +136,7 @@ def build_portal_statement(client):
                 "description": "Refund issued" if pay.is_refund else "Adjustment",
                 "ref": pay.receipt_no,
                 "invoice_id": None,
+                "payment_id": pay.id,
                 "debit": payment_usd_amount(pay),
                 "credit": Decimal("0.00"),
                 "sort_seq": pay.created_at,
@@ -168,6 +170,30 @@ def build_portal_schedule(client):
                 "currency": pay.invoice.currency,
                 "is_paid": pay.is_paid,
                 "status": scheduled_payment_row_status(is_paid=pay.is_paid, due_date=pay.due_date, today=today),
+            }
+        )
+    return rows
+
+
+def portal_payment_kind(payment):
+    if payment.direction == Payment.Direction.OUT:
+        return "Refund issued"
+    return "Payment received"
+
+
+def build_portal_receipts(client):
+    qs = _client_payments_qs(client).order_by("-date", "-created_at")
+    rows = []
+    for pay in qs:
+        rows.append(
+            {
+                "id": pay.id,
+                "receipt_no": pay.receipt_no,
+                "date": pay.date,
+                "amount": pay.amount,
+                "currency": pay.currency,
+                "kind": portal_payment_kind(pay),
+                "direction": pay.direction,
             }
         )
     return rows

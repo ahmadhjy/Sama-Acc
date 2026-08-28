@@ -9,6 +9,7 @@ from accounts_core.models import Client, Currency, Employee, Supplier, UserProfi
 from catalog.models import Destination, ServiceType
 from portal.accounts import sync_portal_account
 from sales.models import SalesInvoice, SalesInvoiceLine, SalesInvoiceScheduledPayment
+from treasury.models import MoneyAccount, Payment
 
 User = get_user_model()
 
@@ -74,6 +75,35 @@ class ClientPortalTests(TestCase):
             status=SalesInvoice.Status.POSTED,
             grand_total=Decimal("99.000"),
             grand_total_usd=Decimal("99.000"),
+        )
+        self.account = MoneyAccount.objects.create(
+            name="InternalCashXYZ",
+            type=MoneyAccount.AccountType.CASH,
+            currency="USD",
+        )
+        self.payment = Payment.objects.create(
+            receipt_no="PAY-PORT-1",
+            direction=Payment.Direction.IN,
+            party_type=Payment.PartyType.CLIENT,
+            client=self.client_obj,
+            money_account=self.account,
+            date=date.today(),
+            currency="USD",
+            amount=Decimal("100"),
+            note="INTERNAL NOTE SECRET",
+            status=Payment.Status.POSTED,
+        )
+        self.other_payment = Payment.objects.create(
+            receipt_no="PAY-OTHER-1",
+            direction=Payment.Direction.IN,
+            party_type=Payment.PartyType.CLIENT,
+            client=self.other,
+            money_account=self.account,
+            date=date.today(),
+            currency="USD",
+            amount=Decimal("40"),
+            note="OTHER CLIENT NOTE",
+            status=Payment.Status.POSTED,
         )
 
     def test_portal_login_uses_client_code(self):
@@ -154,3 +184,39 @@ class ClientPortalTests(TestCase):
         self.assertTrue(profile.is_client_portal)
         self.assertTrue(profile.user.check_password("PortalPass123"))
         self.assertEqual(profile.user.username, "C-NEW8")
+
+    def test_client_receipt_hides_internal_details(self):
+        self.client.force_login(self.portal_user)
+        payments = self.client.get(reverse("portal:payments"))
+        self.assertEqual(payments.status_code, 200)
+        self.assertContains(payments, "PAY-PORT-1")
+        self.assertNotContains(payments, "InternalCashXYZ")
+        self.assertNotContains(payments, "INTERNAL NOTE SECRET")
+
+        receipt = self.client.get(reverse("portal:receipt", args=[self.payment.id]))
+        self.assertEqual(receipt.status_code, 200)
+        self.assertContains(receipt, "PAY-PORT-1")
+        self.assertContains(receipt, "Payment received")
+        self.assertContains(receipt, "Download PDF")
+        self.assertNotContains(receipt, "POSTED")
+        self.assertNotContains(receipt, "InternalCashXYZ")
+        self.assertNotContains(receipt, "INTERNAL NOTE SECRET")
+
+        pdf = self.client.get(reverse("portal:receipt", args=[self.payment.id]), {"format": "pdf"})
+        self.assertEqual(pdf.status_code, 200)
+        self.assertEqual(pdf["Content-Type"], "application/pdf")
+        from accounts_core.pdf_utils import _prepare_payment_document_pdf
+
+        ctx = {"payment": self.payment, "pdf_client_facing": True}
+        _prepare_payment_document_pdf(ctx)
+        blob = " ".join(str(cell) for row in ctx["pdf_table_rows"] for cell in row)
+        self.assertIn("PAY-PORT-1", blob)
+        self.assertIn("Payment received", blob)
+        self.assertNotIn("INTERNAL NOTE SECRET", blob)
+        self.assertNotIn("InternalCashXYZ", blob)
+        self.assertNotIn("POSTED", blob)
+
+    def test_cannot_open_another_clients_receipt(self):
+        self.client.force_login(self.portal_user)
+        response = self.client.get(reverse("portal:receipt", args=[self.other_payment.id]))
+        self.assertEqual(response.status_code, 404)

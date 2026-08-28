@@ -1,0 +1,39 @@
+{% extends "portal/base.html" %}
+{% load formatting %}
+{% block title %}Receipt {{ payment.receipt_no }}{% endblock %}
+{% block content %}
+<section class="portal-hero portal-anim">
+    <p class="portal-kicker"><a href="{% url 'portal:payments' %}">Payments</a></p>
+    <h1>Receipt {{ payment.receipt_no }}</h1>
+    <p>{{ receipt_kind }} on {{ payment.date|date:"d M Y" }}.</p>
+</section>
+
+<div class="portal-card portal-receipt portal-anim">
+    <div class="portal-receipt__grid">
+        <div>
+            <span class="portal-receipt__label">Receipt number</span>
+            <strong>{{ payment.receipt_no }}</strong>
+        </div>
+        <div>
+            <span class="portal-receipt__label">Date</span>
+            <strong>{{ payment.date|date:"d/m/Y" }}</strong>
+        </div>
+        <div>
+            <span class="portal-receipt__label">Client</span>
+            <strong>{{ payment.client.name_en }}</strong>
+        </div>
+        <div>
+            <span class="portal-receipt__label">Type</span>
+            <strong>{{ receipt_kind }}</strong>
+        </div>
+    </div>
+    <div class="portal-receipt__amount">
+        <span>Amount</span>
+        <strong>{{ payment.amount|money:2 }} {{ payment.currency }}</strong>
+    </div>
+</div>
+<p class="portal-actions portal-anim">
+    <a class="portal-btn" href="?format=pdf"><i class="fa-solid fa-file-pdf"></i> Download PDF</a>
+    <a class="portal-btn portal-btn--ghost" href="{% url 'portal:payments' %}">Back to payments</a>
+</p>
+{% endblock %}

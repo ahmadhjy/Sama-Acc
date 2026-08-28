@@ -391,39 +391,64 @@ def _prepare_invoice_document_pdf(context):
     _apply_pdf_table_layout(context)
 
 
+def _client_payment_kind(payment):
+    if getattr(payment, "direction", "") == "OUT":
+        return "Refund issued"
+    return "Payment received"
+
+
 def _prepare_payment_document_pdf(context):
     """Standardized payment receipt PDF using the shared table-report layout."""
     payment = context.get("payment")
     if not payment:
         return
     party = _party_label(payment)
-    direction = payment.get_direction_display() or payment.direction
-    context["pdf_table_headers"] = ["Detail", "Information"]
-    context["pdf_table_rows"] = [
-        ["Receipt number", payment.receipt_no or "—"],
-        ["Reference", payment.reference or "—"],
-        ["Party", party],
-        ["Date", _format_cell(payment.date)],
-        ["Money account", payment.money_account.name if payment.money_account_id else "—"],
-        ["Direction", direction],
-        ["Payment method", getattr(payment, "payment_method", "") or "—"],
-        ["Status", payment.status],
-        ["Note", payment.note or "—"],
-    ]
+    client_facing = bool(context.get("pdf_client_facing"))
+    if client_facing:
+        kind = _client_payment_kind(payment)
+        context["pdf_table_headers"] = ["Detail", "Information"]
+        context["pdf_table_rows"] = [
+            ["Receipt number", payment.receipt_no or "—"],
+            ["Date", _format_cell(payment.date)],
+            ["Client", party],
+            ["Type", kind],
+            ["Amount", f"{_format_cell(payment.amount)} {payment.currency}"],
+        ]
+        context["pdf_stat_cards"] = [
+            {"label": "Amount", "value": f"{_format_cell(payment.amount)} {payment.currency}", "kind": "balance"},
+            {"label": "Type", "value": kind, "kind": "credit" if payment.direction == "IN" else "debit"},
+        ]
+        context["pdf_section_title"] = "Receipt Details"
+        context["pdf_section_subtitle"] = "Payment confirmation for your records."
+        context["pdf_totals"] = [("Amount", f"{_format_cell(payment.amount)} {payment.currency}")]
+    else:
+        direction = payment.get_direction_display() or payment.direction
+        context["pdf_table_headers"] = ["Detail", "Information"]
+        context["pdf_table_rows"] = [
+            ["Receipt number", payment.receipt_no or "—"],
+            ["Reference", payment.reference or "—"],
+            ["Party", party],
+            ["Date", _format_cell(payment.date)],
+            ["Money account", payment.money_account.name if payment.money_account_id else "—"],
+            ["Direction", direction],
+            ["Payment method", getattr(payment, "payment_method", "") or "—"],
+            ["Status", payment.status],
+            ["Note", payment.note or "—"],
+        ]
+        context["pdf_stat_cards"] = [
+            {"label": "Amount", "value": f"{_format_cell(payment.amount)} {payment.currency}", "kind": "balance"},
+            {"label": "Direction", "value": direction, "kind": "credit" if payment.direction == "IN" else "debit"},
+            {"label": "Status", "value": payment.status, "kind": "neutral"},
+        ]
+        context["pdf_section_title"] = "Receipt Details"
+        context["pdf_section_subtitle"] = "Payment information for this receipt."
+        context["pdf_totals"] = [("Paid amount", f"{_format_cell(payment.amount)} {payment.currency}")]
     context["pdf_numeric_column_indexes"] = []
     context["pdf_description_column_index"] = 1
     context["pdf_wrap_column_indexes"] = [1]
     context["pdf_account_name"] = party
     context["pdf_account_id"] = payment.receipt_no or "—"
-    context["pdf_stat_cards"] = [
-        {"label": "Amount", "value": f"{_format_cell(payment.amount)} {payment.currency}", "kind": "balance"},
-        {"label": "Direction", "value": direction, "kind": "credit" if payment.direction == "IN" else "debit"},
-        {"label": "Status", "value": payment.status, "kind": "neutral"},
-    ]
-    context["pdf_section_title"] = "Receipt Details"
-    context["pdf_section_subtitle"] = "Payment information for this receipt."
     context["pdf_hide_period"] = True
-    context["pdf_totals"] = [("Paid amount", f"{_format_cell(payment.amount)} {payment.currency}")]
     context["pdf_totals_closing_last"] = True
     context["pdf_hide_subtitle_in_body"] = True
     _apply_pdf_table_layout(context)
@@ -705,26 +730,27 @@ def build_pdf_context(request, filename, context=None):
     merged.setdefault("pdf_badge_column_index", -1)
     merged.setdefault("pdf_hide_subtitle_in_body", False)
     if is_pdf or is_xlsx:
-        if not merged.get("date_from") and not merged.get("date_to"):
-            from reporting.date_ranges import resolve_report_dates
+        if not merged.get("pdf_hide_period"):
+            if not merged.get("date_from") and not merged.get("date_to"):
+                from reporting.date_ranges import resolve_report_dates
 
-            df, dt, period_label = resolve_report_dates(request)
-            merged.setdefault("date_from", df)
-            merged.setdefault("date_to", dt)
-            merged.setdefault("period_label", period_label)
-        if merged.get("date_from") or merged.get("date_to"):
-            df = merged.get("date_from")
-            dt = merged.get("date_to")
-            period_note = ""
-            if df and dt:
-                period_note = f"Period: {df.strftime('%d/%m/%Y')} – {dt.strftime('%d/%m/%Y')}"
-            elif df:
-                period_note = f"From: {df.strftime('%d/%m/%Y')}"
-            elif dt:
-                period_note = f"Until: {dt.strftime('%d/%m/%Y')}"
-            sub = (merged.get("pdf_report_subtitle") or "").strip()
-            if period_note and period_note not in sub:
-                merged["pdf_report_subtitle"] = f"{sub} | {period_note}" if sub else period_note
+                df, dt, period_label = resolve_report_dates(request)
+                merged.setdefault("date_from", df)
+                merged.setdefault("date_to", dt)
+                merged.setdefault("period_label", period_label)
+            if merged.get("date_from") or merged.get("date_to"):
+                df = merged.get("date_from")
+                dt = merged.get("date_to")
+                period_note = ""
+                if df and dt:
+                    period_note = f"Period: {df.strftime('%d/%m/%Y')} – {dt.strftime('%d/%m/%Y')}"
+                elif df:
+                    period_note = f"From: {df.strftime('%d/%m/%Y')}"
+                elif dt:
+                    period_note = f"Until: {dt.strftime('%d/%m/%Y')}"
+                sub = (merged.get("pdf_report_subtitle") or "").strip()
+                if period_note and period_note not in sub:
+                    merged["pdf_report_subtitle"] = f"{sub} | {period_note}" if sub else period_note
         prepare_pdf_export(merged)
     return merged
 
