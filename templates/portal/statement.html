@@ -7,6 +7,9 @@
     <h1>Statement of account</h1>
     <p>Services billed and payments received, with a running balance in USD.</p>
 </section>
+<p class="portal-actions portal-anim">
+    <a class="portal-btn" href="?format=pdf"><i class="fa-solid fa-file-pdf"></i> Download PDF</a>
+</p>
 <div class="portal-card portal-anim">
     <div class="portal-table-wrap">
         <table class="portal-table">
@@ -15,6 +18,7 @@
                     <th>Date</th>
                     <th>Type</th>
                     <th>Details</th>
+                    <th>Destination</th>
                     <th>Ref</th>
                     <th class="num">Debit</th>
                     <th class="num">Credit</th>
@@ -27,6 +31,7 @@
                     <td class="cell-nowrap">{{ row.date|date:"d/m/Y" }}</td>
                     <td>{{ row.type }}</td>
                     <td>{{ row.description }}</td>
+                    <td>{{ row.destination|default:"—" }}</td>
                     <td>
                         {% if row.payment_id %}
                         <a href="{% url 'portal:receipt' row.payment_id %}">{{ row.ref }}</a>
@@ -41,13 +46,13 @@
                     <td class="num">{{ row.running_balance|money:2 }}</td>
                 </tr>
             {% empty %}
-                <tr><td colspan="7">No statement entries yet.</td></tr>
+                <tr><td colspan="8">No statement entries yet.</td></tr>
             {% endfor %}
             </tbody>
             {% if rows %}
             <tfoot>
                 <tr>
-                    <th colspan="4">Closing balance</th>
+                    <th colspan="5">Closing balance</th>
                     <th class="num">{{ tot_dr|money:2 }}</th>
                     <th class="num">{{ tot_cr|money:2 }}</th>
                     <th class="num">{{ closing_balance|money:2 }}</th>

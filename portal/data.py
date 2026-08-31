@@ -83,6 +83,7 @@ def build_portal_invoice_detail(invoice):
         "remaining": remaining,
         "schedule": schedule,
         "currency": invoice.currency or "USD",
+        "attachments": list(invoice.attachments.all()),
     }
 
 
@@ -102,7 +103,8 @@ def build_portal_statement(client):
                 {
                     "date": line_date,
                     "type": _service_label(line),
-                    "description": line.destination.name if line.destination_id else "—",
+                    "description": "—",
+                    "destination": line.destination.name if line.destination_id else "—",
                     "ref": inv.invoice_no,
                     "invoice_id": inv.id,
                     "debit": amt,
@@ -118,6 +120,7 @@ def build_portal_statement(client):
                 "date": pay.date,
                 "type": "Payment",
                 "description": "Payment received",
+                "destination": "—",
                 "ref": pay.receipt_no,
                 "invoice_id": None,
                 "payment_id": pay.id,
@@ -134,6 +137,7 @@ def build_portal_statement(client):
                 "date": pay.date,
                 "type": "Refund" if pay.is_refund else "Payment",
                 "description": "Refund issued" if pay.is_refund else "Adjustment",
+                "destination": "—",
                 "ref": pay.receipt_no,
                 "invoice_id": None,
                 "payment_id": pay.id,
@@ -218,4 +222,44 @@ def portal_home_summary(client):
         "next_due": next_due,
         "recent_invoices": cards[:5],
         "upcoming_payments": upcoming[:5],
+    }
+
+
+def portal_invoice_pdf_context(invoice, detail):
+    """Branded table-report fields matching the client invoice page (no cost/supplier)."""
+    from accounts_core.pdf_utils import _format_cell
+
+    rows = []
+    for line in detail["lines"]:
+        rows.append(
+            [
+                _format_cell(line["date"]),
+                line["service"],
+                line["destination"],
+                _format_cell(line["qty"]),
+                _format_cell(line["sell_price"]),
+                _format_cell(line["amount"]),
+            ]
+        )
+    currency = detail["currency"]
+    return {
+        "pdf_table_headers": ["Date", "Service", "Destination", "Qty", "Price", "Amount"],
+        "pdf_table_rows": rows,
+        "pdf_numeric_column_indexes": [3, 4, 5],
+        "pdf_account_name": invoice.client.name_en if invoice.client_id else "—",
+        "pdf_account_id": invoice.invoice_no or "—",
+        "pdf_stat_cards": [
+            {"label": "Total", "value": f"{_format_cell(detail['total'])} {currency}", "kind": "balance"},
+            {"label": "Paid", "value": f"{_format_cell(detail['paid'])} {currency}", "kind": "credit"},
+            {"label": "Still due", "value": f"{_format_cell(detail['remaining'])} {currency}", "kind": "debit"},
+        ],
+        "pdf_section_title": "Services",
+        "pdf_section_subtitle": "Amounts billed to you for this invoice.",
+        "pdf_hide_period": True,
+        "pdf_totals": [
+            ("Total", f"{_format_cell(detail['total'])} {currency}"),
+            ("Paid", f"{_format_cell(detail['paid'])} {currency}"),
+            ("Still due", f"{_format_cell(detail['remaining'])} {currency}"),
+        ],
+        "pdf_totals_closing_last": True,
     }

@@ -7,6 +7,9 @@
     <h1>{{ invoice.invoice_no }}</h1>
     <p>Issued {{ invoice.issue_date|date:"d M Y" }}{% if invoice.due_date %} · due {{ invoice.due_date|date:"d M Y" }}{% endif %}{% if invoice.package_type %} · {{ invoice.get_package_type_display }}{% endif %}</p>
 </section>
+<p class="portal-actions portal-anim">
+    <a class="portal-btn" href="?format=pdf"><i class="fa-solid fa-file-pdf"></i> Download PDF</a>
+</p>
 
 <div class="portal-stats">
     <article class="portal-stat portal-anim"><span>Total</span><strong>{{ total|money:2 }}</strong><em>{{ currency }}</em></article>
@@ -58,6 +61,21 @@
         <span class="portal-row__amt">{{ row.amount|money:2 }} {{ currency }}</span>
         <span class="portal-pill portal-pill--{{ row.status }}">{{ row.status }}</span>
     </div>
+    {% endfor %}
+</section>
+{% endif %}
+
+{% if attachments %}
+<section class="portal-card portal-anim" style="animation-delay:.44s">
+    <header><h2>Attachments</h2></header>
+    {% for att in attachments %}
+    <a class="portal-row" href="{% url 'portal:invoice_attachment' invoice.id att.id %}">
+        <span>
+            <strong>{{ att.original_name|default:att.file.name }}</strong>
+            <em>Download file</em>
+        </span>
+        <span class="portal-pill portal-pill--paid"><i class="fa-solid fa-download"></i> File</span>
+    </a>
     {% endfor %}
 </section>
 {% endif %}

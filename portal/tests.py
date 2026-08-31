@@ -1,14 +1,15 @@
 from datetime import date
 from decimal import Decimal
 
+from django.core.files.base import ContentFile
 from django.contrib.auth import get_user_model
 from django.test import TestCase
 from django.urls import reverse
 
-from accounts_core.models import Client, Currency, Employee, Supplier, UserProfile
+from accounts_core.models import Attachment, Client, Currency, Employee, Supplier, UserProfile
 from catalog.models import Destination, ServiceType
 from portal.accounts import sync_portal_account
-from sales.models import SalesInvoice, SalesInvoiceLine, SalesInvoiceScheduledPayment
+from sales.models import SalesInvoice, SalesInvoiceAttachment, SalesInvoiceLine, SalesInvoiceScheduledPayment
 from treasury.models import MoneyAccount, Payment
 
 User = get_user_model()
@@ -105,6 +106,14 @@ class ClientPortalTests(TestCase):
             note="OTHER CLIENT NOTE",
             status=Payment.Status.POSTED,
         )
+        self.invoice_attachment = SalesInvoiceAttachment(invoice=self.invoice, original_name="boarding-pass.pdf")
+        self.invoice_attachment.file.save("boarding-pass.pdf", ContentFile(b"%PDF-1.4 portal-ticket"), save=True)
+        self.other_attachment = SalesInvoiceAttachment(invoice=self.other_invoice, original_name="secret-other.pdf")
+        self.other_attachment.file.save("secret-other.pdf", ContentFile(b"%PDF-1.4 other-file"), save=True)
+        pay_file = Attachment.objects.create(category=Attachment.Category.PAYMENT_SLIP)
+        pay_file.file.save("slip.pdf", ContentFile(b"%PDF-1.4 payment-slip"), save=True)
+        self.payment.attachment = pay_file
+        self.payment.save(update_fields=["attachment"])
 
     def test_portal_login_uses_client_code(self):
         response = self.client.post(
@@ -220,3 +229,45 @@ class ClientPortalTests(TestCase):
         self.client.force_login(self.portal_user)
         response = self.client.get(reverse("portal:receipt", args=[self.other_payment.id]))
         self.assertEqual(response.status_code, 404)
+
+    def test_statement_and_invoice_pdf_downloads(self):
+        self.client.force_login(self.portal_user)
+        statement = self.client.get(reverse("portal:statement"))
+        self.assertContains(statement, "Download PDF")
+        statement_pdf = self.client.get(reverse("portal:statement"), {"format": "pdf"})
+        self.assertEqual(statement_pdf.status_code, 200)
+        self.assertEqual(statement_pdf["Content-Type"], "application/pdf")
+
+        invoice_page = self.client.get(reverse("portal:invoice_detail", args=[self.invoice.id]))
+        self.assertContains(invoice_page, "Download PDF")
+        self.assertContains(invoice_page, "boarding-pass.pdf")
+        invoice_pdf = self.client.get(reverse("portal:invoice_detail", args=[self.invoice.id]), {"format": "pdf"})
+        self.assertEqual(invoice_pdf.status_code, 200)
+        self.assertEqual(invoice_pdf["Content-Type"], "application/pdf")
+        from portal.data import build_portal_invoice_detail, portal_invoice_pdf_context
+
+        ctx = portal_invoice_pdf_context(self.invoice, build_portal_invoice_detail(self.invoice))
+        blob = " ".join(str(cell) for row in ctx["pdf_table_rows"] for cell in row)
+        self.assertIn("Ticket", blob)
+        self.assertIn("Dubai", blob)
+        self.assertNotIn("ABCSECRET99", blob)
+        self.assertNotIn("HiddenSupplierXYZ", blob)
+        self.assertNotIn("777.123", blob)
+
+    def test_client_can_download_own_attachments_only(self):
+        self.client.force_login(self.portal_user)
+        own_inv = self.client.get(
+            reverse("portal:invoice_attachment", args=[self.invoice.id, self.invoice_attachment.id])
+        )
+        self.assertEqual(own_inv.status_code, 200)
+        self.assertIn("attachment", own_inv["Content-Disposition"].lower())
+
+        other_inv = self.client.get(
+            reverse("portal:invoice_attachment", args=[self.other_invoice.id, self.other_attachment.id])
+        )
+        self.assertEqual(other_inv.status_code, 404)
+
+        own_pay = self.client.get(reverse("portal:payment_attachment", args=[self.payment.id]))
+        self.assertEqual(own_pay.status_code, 200)
+        other_pay = self.client.get(reverse("portal:payment_attachment", args=[self.other_payment.id]))
+        self.assertEqual(other_pay.status_code, 404)

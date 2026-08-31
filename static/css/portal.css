@@ -347,7 +347,7 @@ html, body { margin: 0; min-height: 100%; }
     font-family: var(--pt-serif);
     font-size: 1.6rem;
 }
-.portal-actions { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 18px; }
+.portal-actions { display: flex; gap: 10px; flex-wrap: wrap; margin: 12px 0 18px; }
 .portal-btn i { margin-right: 8px; }
 
 @media (max-width: 860px) {

@@ -1,6 +1,9 @@
 from functools import wraps
+import mimetypes
+from pathlib import Path
 
 from django.contrib.auth.views import LoginView, LogoutView
+from django.http import FileResponse, Http404
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils.decorators import method_decorator
@@ -15,12 +18,13 @@ from portal.data import (
     build_portal_schedule,
     build_portal_statement,
     portal_home_summary,
+    portal_invoice_pdf_context,
     portal_payment_kind,
 )
 from portal.forms import PortalAuthenticationForm
 from accounts_core.export_names import export_filename
 from accounts_core.pdf_utils import render_or_pdf
-from sales.models import SalesInvoice
+from sales.models import SalesInvoice, SalesInvoiceAttachment
 from treasury.models import Payment
 
 
@@ -38,6 +42,23 @@ def portal_login_required(view_func):
         return view_func(request, *args, **kwargs)
 
     return _wrapped
+
+
+def _file_download(file_field, download_name):
+    if not file_field:
+        raise Http404()
+    try:
+        handle = file_field.open("rb")
+    except (FileNotFoundError, OSError, ValueError):
+        raise Http404()
+    name = (download_name or Path(getattr(file_field, "name", "") or "download").name).strip() or "download"
+    content_type, _ = mimetypes.guess_type(name)
+    return FileResponse(
+        handle,
+        as_attachment=True,
+        filename=name,
+        content_type=content_type or "application/octet-stream",
+    )
 
 
 @method_decorator([csrf_protect, never_cache], name="dispatch")
@@ -92,18 +113,25 @@ def invoices(request):
 def invoice_detail(request, invoice_id):
     client = request.portal_client
     invoice = get_object_or_404(
-        SalesInvoice,
+        SalesInvoice.objects.prefetch_related("attachments"),
         pk=invoice_id,
         client=client,
         status__in=SalesInvoice.reporting_statuses(),
     )
-    return render(
+    detail = build_portal_invoice_detail(invoice)
+    return render_or_pdf(
         request,
         "portal/invoice_detail.html",
         {
             "client": client,
-            **build_portal_invoice_detail(invoice),
+            "pdf_report_title": "INVOICE",
+            "pdf_report_subtitle": invoice.invoice_no,
+            "pdf_currency": invoice.currency,
+            "pdf_hide_period": True,
+            **detail,
+            **portal_invoice_pdf_context(invoice, detail),
         },
+        export_filename("Invoice", invoice.invoice_no, client.name_en),
     )
 
 
@@ -111,7 +139,7 @@ def invoice_detail(request, invoice_id):
 def statement(request):
     client = request.portal_client
     rows, tot_dr, tot_cr, closing = build_portal_statement(client)
-    return render(
+    return render_or_pdf(
         request,
         "portal/statement.html",
         {
@@ -120,7 +148,14 @@ def statement(request):
             "tot_dr": tot_dr,
             "tot_cr": tot_cr,
             "closing_balance": closing,
+            "pdf_report_title": "Statement of Account",
+            "pdf_report_subtitle": f"{client.name_en} ({client.client_code})",
+            "pdf_account_name": client.name_en,
+            "pdf_account_id": client.client_code,
+            "pdf_hide_period": True,
+            "pdf_currency": "USD",
         },
+        export_filename("Statement", client.name_en, client.client_code),
     )
 
 
@@ -142,7 +177,7 @@ def payments(request):
 def receipt(request, payment_id):
     client = request.portal_client
     payment = get_object_or_404(
-        Payment.objects.select_related("client"),
+        Payment.objects.select_related("client", "attachment"),
         pk=payment_id,
         client=client,
         party_type=Payment.PartyType.CLIENT,
@@ -164,3 +199,34 @@ def receipt(request, payment_id):
         },
         export_filename("Receipt", payment.receipt_no, client.name_en),
     )
+
+
+@portal_login_required
+def invoice_attachment(request, invoice_id, attachment_id):
+    client = request.portal_client
+    invoice = get_object_or_404(
+        SalesInvoice,
+        pk=invoice_id,
+        client=client,
+        status__in=SalesInvoice.reporting_statuses(),
+    )
+    att = get_object_or_404(SalesInvoiceAttachment, pk=attachment_id, invoice=invoice)
+    name = att.original_name or Path(att.file.name).name
+    return _file_download(att.file, name)
+
+
+@portal_login_required
+def payment_attachment(request, payment_id):
+    client = request.portal_client
+    payment = get_object_or_404(
+        Payment.objects.select_related("attachment"),
+        pk=payment_id,
+        client=client,
+        party_type=Payment.PartyType.CLIENT,
+        status=Payment.Status.POSTED,
+    )
+    att = payment.attachment
+    if att is None or not att.file:
+        raise Http404()
+    name = Path(att.file.name).name
+    return _file_download(att.file, name)

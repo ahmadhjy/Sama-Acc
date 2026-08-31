@@ -34,6 +34,9 @@
 </div>
 <p class="portal-actions portal-anim">
     <a class="portal-btn" href="?format=pdf"><i class="fa-solid fa-file-pdf"></i> Download PDF</a>
+    {% if payment.attachment_id and payment.attachment.file %}
+    <a class="portal-btn portal-btn--ghost" href="{% url 'portal:payment_attachment' payment.id %}"><i class="fa-solid fa-paperclip"></i> Download attachment</a>
+    {% endif %}
     <a class="portal-btn portal-btn--ghost" href="{% url 'portal:payments' %}">Back to payments</a>
 </p>
 {% endblock %}
