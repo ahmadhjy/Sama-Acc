@@ -6,20 +6,17 @@
     <label>Search <input name="q" value="{{ search_q }}" placeholder="Description, no, or category"></label>
     <label>From <input type="date" name="date_from" value="{% if date_from %}{{ date_from|date:'Y-m-d' }}{% endif %}"></label>
     <label>To <input type="date" name="date_to" value="{% if date_to %}{{ date_to|date:'Y-m-d' }}{% endif %}"></label>
-    <label>Category
-        <select name="category">
-            <option value="">All</option>
-            {% for c in categories %}
-            <option value="{{ c.id }}" {% if selected_category == c.id|stringformat:"s" %}selected{% endif %}>{{ c.code }} — {{ c.name }}</option>
-            {% endfor %}
-        </select>
-    </label>
-    <button class="btn" type="submit">Filter</button>
+    {% include "expenses/category_filter.html" %}
+    <button class="btn" type="submit">Apply</button>
     <a class="btn btn-clear hub-btn-clear" href="{% url 'expenses:expense_list' %}?{{ default_filter_query }}"><i class="fa-solid fa-filter-circle-xmark"></i> Clear filters</a>
     {% include "partials/export_buttons.html" %}
     <a class="btn" href="{% url 'expenses:expense_create' %}">+ New Expense</a>
     <a class="btn" href="{% url 'expenses:expense_category_list' %}">Categories</a>
 </form>
+<div class="panel">
+    Total posted expenses <strong>{{ posted_expense_total|floatformat:"3g" }} USD</strong>
+    {% if expense_limit_note %}<p class="muted">{{ expense_limit_note }}</p>{% endif %}
+</div>
 <table>
     <thead>
         <tr>

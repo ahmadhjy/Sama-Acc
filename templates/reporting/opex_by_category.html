@@ -2,9 +2,12 @@
 {% block title %}OPEX by Category{% endblock %}
 {% block hub_title %}Operating expenses by category{% endblock %}
 {% block hub_subtitle %}Posted operating expenses grouped by category (USD).{% endblock %}
+{% block hub_extra_filters %}
+{% include "expenses/category_filter.html" with hub_filter=True %}
+{% endblock %}
 {% block hub_extra_actions %}
 {% include "partials/export_buttons.html" %}
-<a class="btn btn-ghost" href="{% url 'expenses:expense_list' %}">All expenses</a>
+<a class="btn btn-ghost" href="{% url 'expenses:expense_list' %}?{{ request.GET.urlencode }}">View expenses</a>
 {% endblock %}
 {% block hub_body %}
 <div class="hub-table-wrap">

@@ -3,18 +3,20 @@ from decimal import Decimal
 
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
-from django.db.models import ProtectedError
+from django.db.models import Count, ProtectedError, Q, Sum
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_http_methods
 
-from accounts_core.list_utils import parse_date
 from accounts_core.export_names import export_filename, export_period_suffix
+from accounts_core.money import money_q
 from accounts_core.pdf_utils import render_or_pdf
 from auditlog.utils import log_audit
 from expenses.category_forms import ExpenseCategoryForm
+from expenses.filters import expense_category_filters
 from expenses.forms import OperatingExpenseForm
 from expenses.models import OperatingExpense, OperatingExpenseAttachment
 from purchases.models import ExpenseCategory
+from reporting.date_ranges import resolve_report_dates
 
 
 def _next_temp_expense_no():
@@ -26,24 +28,21 @@ def _next_temp_expense_no():
 
 @login_required
 def expense_list(request):
-    from reporting.date_ranges import resolve_report_dates
-
     qs = (
         OperatingExpense.objects.select_related("category", "posted_by")
         .prefetch_related("attachments")
         .order_by("-expense_date", "-created_at")
     )
-    from django.db.models import Q
-
     df, dt, _ = resolve_report_dates(request)
-    cat = request.GET.get("category")
+    category_filters = expense_category_filters(request)
+    selected_category = category_filters["selected_category"]
     q = (request.GET.get("q") or "").strip()
     if df:
         qs = qs.filter(expense_date__gte=df)
     if dt:
         qs = qs.filter(expense_date__lte=dt)
-    if cat:
-        qs = qs.filter(category_id=cat)
+    if selected_category:
+        qs = qs.filter(category=selected_category)
     if q:
         qs = qs.filter(
             Q(description__icontains=q)
@@ -51,17 +50,29 @@ def expense_list(request):
             | Q(category__name__icontains=q)
             | Q(category__code__icontains=q)
         )
+    summary = qs.aggregate(
+        expense_count=Count("pk"),
+        posted_total=Sum("amount_usd", filter=Q(status=OperatingExpense.Status.POSTED)),
+    )
+    row_limit = 500
+    limit_note = ""
+    if summary["expense_count"] > row_limit:
+        limit_note = f"Showing the {row_limit} most recent matches. The total includes all matching posted expenses."
+    category_note = f"Category {selected_category}." if selected_category else ""
     return render_or_pdf(
         request,
         "expenses/expense_list.html",
         {
-            "expenses": qs[:500],
+            **category_filters,
+            "expenses": qs[:row_limit],
             "date_from": df,
             "date_to": dt,
-            "categories": ExpenseCategory.objects.filter(is_active=True).order_by("code"),
-            "selected_category": cat,
+            "posted_expense_total": money_q(summary["posted_total"]),
+            "expense_limit_note": limit_note,
             "search_q": q,
             "pdf_report_title": "Operating Expenses",
+            "pdf_hide_subtitle_in_body": True,
+            "pdf_note": " ".join(filter(None, (category_note, limit_note))),
         },
         export_filename("Operating_Expenses", export_period_suffix(df, dt)),
     )

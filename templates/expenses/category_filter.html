@@ -1,0 +1,12 @@
+<label{% if hub_filter %} class="hub-filter"{% endif %}>
+    <span>Category</span>
+    <select name="category">
+        <option value="">All categories</option>
+        {% for category in categories %}
+        <option value="{{ category.pk }}"{% if category == selected_category %} selected{% endif %}>{{ category.code }} — {{ category.name }}{% if not category.is_active %} (inactive){% endif %}</option>
+        {% endfor %}
+    </select>
+</label>
+{% if selected_category %}
+<a class="btn btn-clear" href="?{{ clear_category_query }}">Clear category</a>
+{% endif %}

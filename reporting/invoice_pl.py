@@ -63,11 +63,13 @@ def period_opex_usd(date_from=None, date_to=None) -> Decimal:
     )
 
 
-def period_opex_by_category(date_from=None, date_to=None):
+def period_opex_by_category(date_from=None, date_to=None, category=None):
     """Category breakdown; ordering cleared so GROUP BY matches the full OPEX total."""
+    qs = period_opex_qs(date_from, date_to)
+    if category:
+        qs = qs.filter(category=category)
     return (
-        period_opex_qs(date_from, date_to)
-        .values("category__code", "category__name")
+        qs.values("category__code", "category__name")
         .annotate(total=Sum("amount_usd"))
         .order_by("category__code")
     )

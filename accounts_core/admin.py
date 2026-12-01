@@ -2,6 +2,7 @@ from django.contrib import admin
 from django.contrib.auth import get_user_model
 from django.contrib.auth.admin import UserAdmin as BaseUserAdmin
 
+from accounts_core.employee_forms import EmployeeAdminForm
 from accounts_core.models import (
     Attachment,
     BookingFile,
@@ -96,9 +97,18 @@ class SupplierAdmin(admin.ModelAdmin):
 
 @admin.register(Employee)
 class EmployeeAdmin(admin.ModelAdmin):
+    form = EmployeeAdminForm
     search_fields = ("name", "user__username")
-    list_display = ("name", "role", "is_active")
+    list_display = ("name", "role_display", "is_active")
     autocomplete_fields = ("user",)
+
+    @admin.display(description="Role", ordering="role")
+    def role_display(self, employee):
+        return employee.get_role_display()
+
+    def save_model(self, request, obj, form, change):
+        form.assign_new_role()
+        super().save_model(request, obj, form, change)
 
 
 @admin.register(BookingFile)

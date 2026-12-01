@@ -535,8 +535,9 @@ def _apply_pdf_table_layout(context):
             weights.append(1.4)
             wrap_indexes.append(i)
 
-    total_w = sum(weights) or 1
-    context["pdf_column_widths"] = [f"{w / total_w * 100:.2f}%" for w in weights]
+    if not context.get("pdf_column_widths"):
+        total_w = sum(weights) or 1
+        context["pdf_column_widths"] = [f"{w / total_w * 100:.2f}%" for w in weights]
     context["pdf_wrap_column_indexes"] = sorted(set(wrap_indexes))
 
 
@@ -643,13 +644,22 @@ def prepare_pdf_export(context):
         context["pdf_table_rows"] = [_flatten_bill(b) for b in context["bills"]]
         context["pdf_numeric_column_indexes"] = [4]
 
-    elif context.get("expenses"):
+    elif context.get("expenses") is not None:
         context["pdf_table_headers"] = [
             "No", "Date", "Category", "Description", "Amount", "USD", "Status"
         ]
         context["pdf_table_rows"] = [_flatten_expense(e) for e in context["expenses"]]
         context["pdf_numeric_column_indexes"] = [4, 5]
         context["pdf_description_column_index"] = 3
+        context["pdf_column_widths"] = ["12%", "13%", "13%", "16%", "18%", "17%", "11%"]
+        if context.get("posted_expense_total") is not None:
+            context["pdf_stat_cards"] = [{
+                "label": "Total posted expenses",
+                "value": f"{_format_cell(context['posted_expense_total'])} USD",
+                "kind": "debit",
+            }]
+        if not context["pdf_table_rows"]:
+            context["pdf_empty_message"] = "No expenses found for the selected filters."
 
     elif context.get("clients"):
         context["pdf_table_headers"] = ["Code", "Name", "Type", "Date of birth", "Phone"]
@@ -1226,6 +1236,11 @@ def _reportlab_branded_pdf(filename, context):
     section = _rl_section_title(context)
     if section:
         story.extend(section)
+        story.append(Spacer(1, 8))
+
+    if context.get("pdf_note"):
+        note_style = ParagraphStyle("pdfNote", parent=cell_style, textColor=colors.HexColor(RL_MUTED))
+        story.append(_reportlab_cell_paragraph(context["pdf_note"], note_style))
         story.append(Spacer(1, 8))
 
     if headers and table_rows:

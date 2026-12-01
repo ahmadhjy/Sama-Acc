@@ -8,6 +8,7 @@ from reporting.date_ranges import resolve_report_dates
 from accounts_core.export_names import export_filename, export_period_suffix
 from accounts_core.models import Client, Employee, Supplier
 from accounts_core.pdf_utils import pdf_download_query, render_or_pdf
+from expenses.filters import expense_category_filters
 from reporting.salesman import build_brief_report, build_detailed_report
 from reporting.balances import client_ar_balance, supplier_ap_balance, supplier_line_purchases
 from reporting.client_statement_rows import build_client_statement_rows
@@ -341,23 +342,27 @@ def opex_by_category(request):
     from reporting.invoice_pl import period_opex_by_category
 
     df, dt, _ = resolve_report_dates(request)
+    category_filters = expense_category_filters(request)
+    selected_category = category_filters["selected_category"]
     rows = [
         {
             "expense_category__code": r.get("category__code") or "UNCAT",
             "expense_category__name": r.get("category__name") or "Uncategorized",
             "total": r.get("total") or Decimal("0.00"),
         }
-        for r in period_opex_by_category(df, dt)
+        for r in period_opex_by_category(df, dt, category=selected_category)
     ]
     return render_or_pdf(
         request,
         "reporting/opex_by_category.html",
         {
+            **category_filters,
             "rows": rows,
             "date_from": df,
             "date_to": dt,
             "pdf_report_title": "Operating Expenses by Category",
             "pdf_report_subtitle": "Posted operating expenses from the Operating Expenses module (USD)",
+            "pdf_note": f"Category {selected_category}" if selected_category else "",
         },
         export_filename("Operating_Expenses_by_Category", export_period_suffix(df, dt)),
     )
