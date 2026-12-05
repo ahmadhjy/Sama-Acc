@@ -1,6 +1,6 @@
 <label{% if hub_filter %} class="hub-filter"{% endif %}>
     <span>Category</span>
-    <select name="category">
+    <select name="category" class="plain-select">
         <option value="">All categories</option>
         {% for category in categories %}
         <option value="{{ category.pk }}"{% if category == selected_category %} selected{% endif %}>{{ category.code }} — {{ category.name }}{% if not category.is_active %} (inactive){% endif %}</option>
