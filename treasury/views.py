@@ -1,4 +1,4 @@
-from datetime import date, timedelta
+from datetime import date
 from decimal import Decimal
 import uuid
 
@@ -7,6 +7,7 @@ from django.contrib.auth.decorators import login_required
 from django.db.models import ProtectedError
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
+from django.utils import timezone
 from django.utils.http import url_has_allowed_host_and_scheme
 from django.views.decorators.http import require_http_methods
 
@@ -166,7 +167,7 @@ def payment_list(request):
 
 
 def _default_payment_date():
-    return date.today() - timedelta(days=1)
+    return timezone.localdate()
 
 
 def _resolve_payment_party_type(direction, party_type):
