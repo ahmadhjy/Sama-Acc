@@ -5,6 +5,7 @@ from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.db.models import Count, ProtectedError, Q, Sum
 from django.shortcuts import get_object_or_404, redirect, render
+from django.utils import timezone
 from django.views.decorators.http import require_http_methods
 
 from accounts_core.export_names import export_filename, export_period_suffix
@@ -97,12 +98,6 @@ def expense_detail(request, expense_id):
     )
 
 
-def _default_expense_date():
-    from datetime import date, timedelta
-
-    return date.today() - timedelta(days=1)
-
-
 @login_required
 def expense_create(request):
     expense = OperatingExpense(expense_no=_next_temp_expense_no())
@@ -120,7 +115,7 @@ def expense_create(request):
             return redirect("expenses:expense_detail", expense_id=exp.id)
     else:
         form = OperatingExpenseForm(
-            instance=expense, initial={"expense_date": _default_expense_date()}
+            instance=expense, initial={"expense_date": timezone.localdate()}
         )
     return render(
         request,
@@ -225,8 +220,6 @@ def void_expense(request, expense_id):
     if expense.status != OperatingExpense.Status.POSTED:
         messages.error(request, "Only posted expenses can be voided.")
     else:
-        from django.utils import timezone
-
         expense.status = OperatingExpense.Status.VOIDED
         expense.void_reason = reason
         expense.voided_at = timezone.now()
