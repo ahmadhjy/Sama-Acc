@@ -50,6 +50,7 @@ ALLOWED_HOSTS = env_list("DJANGO_ALLOWED_HOSTS")
 CSRF_TRUSTED_ORIGINS = env_list("DJANGO_CSRF_TRUSTED_ORIGINS")
 
 INSTALLED_APPS = [
+    "hellosama_bridge",
     "django.contrib.admin",
     "django.contrib.auth",
     "django.contrib.contenttypes",

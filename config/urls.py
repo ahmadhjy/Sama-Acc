@@ -21,6 +21,7 @@ from django.urls import include, path
 from django.views.generic import RedirectView
 
 urlpatterns = [
+    path("hellosama-api/", include("hellosama_bridge.urls")),
     path('admin/', admin.site.urls),
     path("api/", include("api.urls")),
     path("portal/", include("portal.urls")),
