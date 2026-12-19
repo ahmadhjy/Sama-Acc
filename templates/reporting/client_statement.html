@@ -2,7 +2,10 @@
 {% load formatting %}
 {% block title %}Client Statement{% endblock %}
 {% block hub_title %}Statement of account — {{ client.name_en }}{% endblock %}
-{% block hub_subtitle %}Service lines and payments; running balance in USD.{% endblock %}
+{% block hub_subtitle %}
+    {% if client.phone %}<strong>Phone</strong> {{ client.phone }}<br>{% endif %}
+    Service lines and payments with a running balance in USD.
+{% endblock %}
 {% block hub_extra_actions %}
 {% include "partials/export_buttons.html" %}
 {% endblock %}
